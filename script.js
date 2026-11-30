@@ -9,9 +9,15 @@ var currentProfileId = "";
 var currentProgramId = "elforium-family-program";
 var currentDisplayMode = "normal";
 var tvModeEnabled = false;
-var restTimerInterval = null;
-var restTimeRemaining = 0;
+var globalTimerInterval = null;
+var globalTimerResetTimeout = null;
+var globalTimerElapsedSeconds = 0;
+var globalTimerStartedAt = 0;
+var globalTimerRunning = false;
+var globalTimerStatus = "Redo";
 var selectedHistoryExerciseId = "";
+
+var GLOBAL_TIMER_LIMIT_SECONDS = 180;
 
 var STORAGE_KEYS = {
     users: "elforium-gym-users",
@@ -19,6 +25,7 @@ var STORAGE_KEYS = {
     activeUser: "elforium-gym-active-user",
     displayMode: "elforium-gym-display-mode",
     workout: "elforium-gym-active-workout",
+    completions: "elforium-gym-workout-completions",
     history: "elforium-gym-training-history",
     weights: "elforium-gym-exercise-weights"
 };
@@ -165,13 +172,32 @@ function initializeProfiles() {
         toggleHistoryPanel();
         closeAppMenu();
     };
+    document.getElementById("manage-toggle-button").onclick = toggleManagementPanel;
+    document.getElementById("delete-profile-button").onclick = deleteProfile;
+    document.getElementById("delete-program-button").onclick = deleteProgram;
+    document.getElementById("delete-program-select").onchange = function () {
+        document.getElementById("program-replacement-select").value = "";
+        renderManagementControls();
+    };
+    document.getElementById("program-replacement-select").onchange = updateProgramDeleteButton;
     document.getElementById("history-exercise-select").onchange = function () {
         selectedHistoryExerciseId = this.value;
         renderHistoryPanel();
     };
-    document.getElementById("start-rest-button").onclick = startRestTimer;
-    document.getElementById("stop-rest-button").onclick = stopRestTimer;
+    document.getElementById("global-timer-toggle").onclick = toggleGlobalTimer;
+    document.getElementById("global-timer-reset").onclick = resetGlobalTimer;
+    var completionCodes = ["A", "B", "C"];
+    for (var i = 0; i < completionCodes.length; i++) {
+        (function (code) {
+            document.getElementById("completion-" + code.toLowerCase()).onchange = function () {
+                setWorkoutCompletion(code, this.checked);
+            };
+        }(completionCodes[i]));
+    }
     document.addEventListener("keydown", handleKeyboardNavigation);
+    renderGlobalTimer();
+    renderWorkoutCompletionControls();
+    renderManagementControls();
 }
 
 function findProfile(profileId) {
@@ -214,6 +240,7 @@ function selectProfile(profileId, resetWorkout) {
     document.getElementById("profile-select").value = currentProfileId;
     renderProgramSelect();
     updateActiveContext();
+    renderWorkoutCompletionControls();
     if (resetWorkout) {
         showWorkout(currentWorkout);
     }
@@ -244,6 +271,7 @@ function saveProfile() {
     writeStorage(STORAGE_KEYS.users, profiles);
     renderProfileSelect();
     selectProfile(profile.id, true);
+    renderManagementControls();
     closeProfileEditor();
 }
 
@@ -275,6 +303,288 @@ function renderProgramSelect() {
     select.value = findProgram(currentProgramId) ? currentProgramId : "elforium-family-program";
 }
 
+function renderManagementControls() {
+    var profileSelect = document.getElementById("delete-profile-select");
+    var previousProfileId = profileSelect.value || currentProfileId;
+    profileSelect.innerHTML = "";
+    for (var i = 0; i < profiles.length; i++) {
+        var profileOption = document.createElement("option");
+        profileOption.value = profiles[i].id;
+        profileOption.textContent = profiles[i].name;
+        profileSelect.appendChild(profileOption);
+    }
+    if (findProfile(previousProfileId)) {
+        profileSelect.value = previousProfileId;
+    } else if (profiles.length) {
+        profileSelect.value = profiles[0].id;
+    }
+    document.getElementById("delete-profile-button").disabled = profiles.length <= 1;
+    document.getElementById("delete-profile-note").textContent = profiles.length <= 1
+        ? "Minst en användare måste finnas kvar."
+        : "Vikter, historik och passmarkeringar raderas också.";
+
+    var programSelect = document.getElementById("delete-program-select");
+    var previousProgramId = programSelect.value || currentProgramId;
+    programSelect.innerHTML = "";
+    if (!savedPrograms.length) {
+        var emptyOption = document.createElement("option");
+        emptyOption.value = "";
+        emptyOption.textContent = "Inga egna program";
+        emptyOption.disabled = true;
+        programSelect.appendChild(emptyOption);
+    } else {
+        for (var j = 0; j < savedPrograms.length; j++) {
+            var programOption = document.createElement("option");
+            programOption.value = savedPrograms[j].id;
+            programOption.textContent = savedPrograms[j].name;
+            programSelect.appendChild(programOption);
+        }
+        if (findProgram(previousProgramId) && previousProgramId !== "elforium-family-program") {
+            programSelect.value = previousProgramId;
+        } else if (currentProgramId !== "elforium-family-program" && findProgram(currentProgramId)) {
+            programSelect.value = currentProgramId;
+        } else {
+            programSelect.value = savedPrograms[0].id;
+        }
+    }
+
+    renderProgramDeleteImpact();
+}
+
+function renderProgramDeleteImpact() {
+    var programId = document.getElementById("delete-program-select").value;
+    var program = findProgram(programId);
+    var replacementControls = document.getElementById("program-replacement-controls");
+    var replacementSelect = document.getElementById("program-replacement-select");
+    var impact = document.getElementById("delete-program-impact");
+    var deleteButton = document.getElementById("delete-program-button");
+    var affectedProfiles = [];
+
+    for (var i = 0; i < profiles.length; i++) {
+        if (profiles[i].programId === programId) {
+            affectedProfiles.push(profiles[i]);
+        }
+    }
+
+    replacementSelect.innerHTML = "";
+    if (!program) {
+        replacementControls.hidden = true;
+        impact.textContent = programId ? "Familjens grundprogram kan inte tas bort." : "Det finns inga egna program att ta bort.";
+        deleteButton.disabled = true;
+        return;
+    }
+
+    if (affectedProfiles.length) {
+        replacementControls.hidden = false;
+        var placeholder = document.createElement("option");
+        placeholder.value = "";
+        placeholder.textContent = "Välj ersättningsprogram…";
+        replacementSelect.appendChild(placeholder);
+
+        var baseProgram = document.createElement("option");
+        baseProgram.value = "elforium-family-program";
+        baseProgram.textContent = "Familjens grundprogram";
+        replacementSelect.appendChild(baseProgram);
+        for (var j = 0; j < savedPrograms.length; j++) {
+            if (savedPrograms[j].id !== programId) {
+                var replacementOption = document.createElement("option");
+                replacementOption.value = savedPrograms[j].id;
+                replacementOption.textContent = savedPrograms[j].name;
+                replacementSelect.appendChild(replacementOption);
+            }
+        }
+        impact.textContent = "Används av: " + getProfileNames(affectedProfiles) + ". Välj ett ersättningsprogram. Vikter och historik behålls.";
+    } else {
+        replacementControls.hidden = true;
+        impact.textContent = "Ingen användare använder programmet.";
+    }
+    updateProgramDeleteButton();
+}
+
+function getProfileNames(profileList) {
+    var names = [];
+    for (var i = 0; i < profileList.length; i++) {
+        names.push(profileList[i].name);
+    }
+    return names.join(", ");
+}
+
+function updateProgramDeleteButton() {
+    var programId = document.getElementById("delete-program-select").value;
+    var replacementId = document.getElementById("program-replacement-select").value;
+    var hasAssignments = false;
+    for (var i = 0; i < profiles.length; i++) {
+        if (profiles[i].programId === programId) {
+            hasAssignments = true;
+        }
+    }
+    document.getElementById("delete-program-button").disabled = !findProgram(programId) || (hasAssignments && (!replacementId || replacementId === programId));
+}
+
+function toggleManagementPanel() {
+    var panel = document.getElementById("management-panel");
+    var button = document.getElementById("manage-toggle-button");
+    var shouldOpen = panel.hidden;
+    panel.hidden = !shouldOpen;
+    button.setAttribute("aria-expanded", shouldOpen ? "true" : "false");
+}
+
+function deleteProfile() {
+    if (profiles.length <= 1) {
+        document.getElementById("status-message").textContent = "Minst en användare måste finnas kvar.";
+        return;
+    }
+    var profileId = document.getElementById("delete-profile-select").value;
+    var profile = findProfile(profileId);
+    if (!profile) {
+        return;
+    }
+    var program = findProgram(profile.programId);
+    var confirmation = "Ta bort användaren \"" + profile.name + "\"?\n\nAnvändarens vikter, träningshistorik och passmarkeringar raderas också.";
+    if (program) {
+        confirmation += "\n\nProgrammet \"" + program.name + "\" finns kvar.";
+    }
+    if (!window.confirm(confirmation)) {
+        return;
+    }
+
+    var remainingProfiles = [];
+    for (var i = 0; i < profiles.length; i++) {
+        if (profiles[i].id !== profileId) {
+            remainingProfiles.push(profiles[i]);
+        }
+    }
+    if (!writeStorage(STORAGE_KEYS.users, remainingProfiles)) {
+        return;
+    }
+    profiles = remainingProfiles;
+    var dataRemoved = removeProfileStorage(profileId);
+    renderProfileSelect();
+    if (currentProfileId === profileId) {
+        selectProfile(profiles[0].id, true);
+    } else {
+        updateActiveContext();
+    }
+    renderManagementControls();
+    document.getElementById("status-message").textContent = dataRemoved
+        ? "Användaren \"" + profile.name + "\" och dess träningsdata har tagits bort."
+        : "Användaren har tagits bort, men webbläsaren kunde inte radera all sparad träningsdata.";
+}
+
+function removeProfileStorage(profileId) {
+    var keys = [
+        STORAGE_KEYS.weights + "-" + profileId,
+        STORAGE_KEYS.history + "-" + profileId,
+        STORAGE_KEYS.workout + "-" + profileId,
+        STORAGE_KEYS.completions + "-" + profileId
+    ];
+    try {
+        for (var i = 0; i < keys.length; i++) {
+            window.localStorage.removeItem(keys[i]);
+        }
+        return true;
+    } catch (error) {
+        return false;
+    }
+}
+
+function deleteProgram() {
+    var programId = document.getElementById("delete-program-select").value;
+    var program = findProgram(programId);
+    if (!program || programId === "elforium-family-program") {
+        return;
+    }
+    var affectedProfiles = [];
+    var activeProfileUsesDeletedProgram = false;
+    for (var i = 0; i < profiles.length; i++) {
+        if (profiles[i].programId === programId) {
+            affectedProfiles.push(profiles[i]);
+            if (profiles[i].id === currentProfileId) {
+                activeProfileUsesDeletedProgram = true;
+            }
+        }
+    }
+
+    var replacementId = "";
+    var replacement = null;
+    if (affectedProfiles.length) {
+        replacementId = document.getElementById("program-replacement-select").value;
+        replacement = findProgram(replacementId);
+        if (!replacement || replacementId === programId) {
+            document.getElementById("status-message").textContent = "Välj ett ersättningsprogram för de användare som använder programmet.";
+            return;
+        }
+    }
+
+    var confirmation = "Ta bort programmet \"" + program.name + "\"?";
+    if (affectedProfiles.length) {
+        confirmation += "\n\n" + getProfileNames(affectedProfiles) + " byter till \"" + replacement.name + "\". Deras vikter och historik behålls.";
+    } else {
+        confirmation += "\n\nIngen användare använder programmet.";
+    }
+    if (!window.confirm(confirmation)) {
+        return;
+    }
+
+    var nextProfiles = [];
+    for (var j = 0; j < profiles.length; j++) {
+        var nextProfile = {
+            id: profiles[j].id,
+            name: profiles[j].name,
+            programId: profiles[j].programId
+        };
+        if (nextProfile.programId === programId) {
+            nextProfile.programId = replacementId;
+        }
+        nextProfiles.push(nextProfile);
+    }
+    var nextPrograms = [];
+    for (var k = 0; k < savedPrograms.length; k++) {
+        if (savedPrograms[k].id !== programId) {
+            nextPrograms.push(savedPrograms[k]);
+        }
+    }
+
+    if (affectedProfiles.length && !writeStorage(STORAGE_KEYS.users, nextProfiles)) {
+        return;
+    }
+    if (!writeStorage(STORAGE_KEYS.programs, nextPrograms)) {
+        if (affectedProfiles.length) {
+            profiles = nextProfiles;
+            renderProfileSelect();
+            if (activeProfileUsesDeletedProgram) {
+                currentProgramId = replacementId;
+                renderProgramSelect();
+                updateActiveContext();
+                showWorkout(getProfileStartingWorkout());
+            }
+        }
+        renderManagementControls();
+        renderWorkoutCompletionControls();
+        document.getElementById("status-message").textContent = affectedProfiles.length
+            ? "Användarna har bytt till ersättningsprogrammet, men programmet kunde inte tas bort."
+            : "Programmet kunde inte tas bort.";
+        return;
+    }
+
+    profiles = nextProfiles;
+    savedPrograms = nextPrograms;
+    if (activeProfileUsesDeletedProgram) {
+        currentProgramId = replacementId;
+    }
+    renderProfileSelect();
+    renderProgramSelect();
+    updateActiveContext();
+    renderManagementControls();
+    renderWorkoutCompletionControls();
+    if (activeProfileUsesDeletedProgram) {
+        showWorkout(getProfileStartingWorkout());
+    }
+    document.getElementById("status-message").textContent = affectedProfiles.length
+        ? "Programmet \"" + program.name + "\" har tagits bort. " + getProfileNames(affectedProfiles) + " använder nu \"" + replacement.name + "\"."
+        : "Programmet \"" + program.name + "\" har tagits bort.";
+}
+
 function assignProgram() {
     currentProgramId = document.getElementById("program-select").value;
     var profile = findProfile(currentProfileId);
@@ -283,6 +593,8 @@ function assignProgram() {
         writeStorage(STORAGE_KEYS.users, profiles);
     }
     updateActiveContext();
+    renderManagementControls();
+    renderWorkoutCompletionControls();
     showWorkout("A");
 }
 
@@ -361,6 +673,8 @@ function saveProgram() {
     renderProgramSelect();
     closeProgramEditor();
     updateActiveContext();
+    renderManagementControls();
+    renderWorkoutCompletionControls();
     showWorkout("A");
 }
 
@@ -379,15 +693,111 @@ function getVisibleExercises(workout) {
     return visible;
 }
 
-function getProfileStartingWorkout() {
-    var savedWorkout = readTextStorage(getUserStorageKey(STORAGE_KEYS.workout), "A");
-    var codes = [savedWorkout, "A", "B", "C"];
-    for (var i = 0; i < codes.length; i++) {
-        if (workouts[codes[i]] && getVisibleExercises(workouts[codes[i]]).length) {
-            return codes[i];
+function getAvailableWorkoutCodes() {
+    var allCodes = ["A", "B", "C"];
+    var availableCodes = [];
+    for (var i = 0; i < allCodes.length; i++) {
+        if (workouts[allCodes[i]] && getVisibleExercises(workouts[allCodes[i]]).length) {
+            availableCodes.push(allCodes[i]);
         }
     }
-    return "A";
+    return availableCodes;
+}
+
+function getLocalDateKey() {
+    var date = new Date();
+    var month = date.getMonth() + 1;
+    var day = date.getDate();
+    return date.getFullYear() + "-" + (month < 10 ? "0" : "") + month + "-" + (day < 10 ? "0" : "") + day;
+}
+
+function getProfileStartingWorkout() {
+    var availableCodes = getAvailableWorkoutCodes();
+    if (!availableCodes.length) {
+        return "A";
+    }
+    var completionKey = getUserStorageKey(STORAGE_KEYS.completions);
+    var completions = readStorage(completionKey, {}) || {};
+    var today = getLocalDateKey();
+    var allAvailablePassesCompleted = true;
+    var allCompletionsAreFromEarlierDays = true;
+    var completedToday = false;
+
+    for (var i = 0; i < availableCodes.length; i++) {
+        var completionDate = completions[availableCodes[i]];
+        if (!completionDate) {
+            allAvailablePassesCompleted = false;
+            allCompletionsAreFromEarlierDays = false;
+        } else {
+            if (completionDate >= today) {
+                allCompletionsAreFromEarlierDays = false;
+            }
+            if (completionDate === today) {
+                completedToday = true;
+            }
+        }
+    }
+
+    if (allAvailablePassesCompleted && allCompletionsAreFromEarlierDays) {
+        writeStorage(completionKey, {});
+        return availableCodes[0];
+    }
+
+    var savedWorkout = readTextStorage(getUserStorageKey(STORAGE_KEYS.workout), "A");
+    if (completedToday) {
+        return availableCodes.indexOf(savedWorkout) !== -1 ? savedWorkout : availableCodes[0];
+    }
+
+    var latestEarlierDate = "";
+    var latestEarlierIndex = -1;
+    for (var j = 0; j < availableCodes.length; j++) {
+        var savedCompletionDate = completions[availableCodes[j]];
+        if (savedCompletionDate && savedCompletionDate < today && savedCompletionDate >= latestEarlierDate) {
+            latestEarlierDate = savedCompletionDate;
+            latestEarlierIndex = j;
+        }
+    }
+    if (latestEarlierIndex !== -1) {
+        return availableCodes[(latestEarlierIndex + 1) % availableCodes.length];
+    }
+    return availableCodes.indexOf(savedWorkout) !== -1 ? savedWorkout : availableCodes[0];
+}
+
+function renderWorkoutCompletionControls() {
+    var codes = ["A", "B", "C"];
+    var completions = readStorage(getUserStorageKey(STORAGE_KEYS.completions), {}) || {};
+    for (var i = 0; i < codes.length; i++) {
+        var code = codes[i];
+        var workout = workouts[code];
+        var isAvailable = workout && getVisibleExercises(workout).length > 0;
+        var item = document.getElementById("completion-item-" + code.toLowerCase());
+        var checkbox = document.getElementById("completion-" + code.toLowerCase());
+        item.hidden = !isAvailable;
+        checkbox.checked = !!completions[code];
+    }
+}
+
+function setWorkoutCompletion(code, isComplete) {
+    var workout = workouts[code];
+    if (!workout || !getVisibleExercises(workout).length) {
+        renderWorkoutCompletionControls();
+        return;
+    }
+    var key = getUserStorageKey(STORAGE_KEYS.completions);
+    var completions = readStorage(key, {}) || {};
+    if (isComplete) {
+        completions[code] = getLocalDateKey();
+    } else {
+        delete completions[code];
+    }
+    if (!writeStorage(key, completions)) {
+        renderWorkoutCompletionControls();
+        return;
+    }
+    renderWorkoutCompletionControls();
+    document.getElementById("status-message").textContent = isComplete
+        ? "Pass " + code + " markerat som klart. Nästa pass väljs automatiskt när en ny dag har börjat."
+        : "Markeringen för Pass " + code + " har tagits bort.";
 }
 
 function showWorkout(workoutId) {
@@ -406,7 +816,6 @@ function showWorkout(workoutId) {
     document.getElementById("history-panel").hidden = true;
     document.getElementById("history-toggle-button").setAttribute("aria-pressed", "false");
     document.getElementById("history-toggle-button").textContent = "Historik";
-    stopRestTimer();
     updateNavigation(workoutId);
 
     var exerciseList = document.getElementById("exercise-list");
@@ -476,7 +885,6 @@ function showExercise(index) {
     currentExerciseIndex = index;
     var exercise = visibleExercises[index];
     var properties = exercise.properties;
-    stopRestTimer();
     var detail = document.getElementById("detail-content");
     detail.innerHTML = "";
 
@@ -491,7 +899,6 @@ function showExercise(index) {
     appendDetailField(detail, "Instruktion", properties["Instruktion"]);
     appendDetailField(detail, "Tekniktips", properties["Teknik"]);
     renderExerciseWeight(exercise);
-    renderRestTimerLabel(properties["Vila"]);
 
     document.getElementById("workout-title").textContent = "Pass " + workout.code + " – " + workout.title;
     document.getElementById("workout-description").textContent = "Övning " + (index + 1) + " av " + visibleExercises.length;
@@ -703,69 +1110,99 @@ function saveExerciseHistory(exercise, weight) {
     document.getElementById("status-message").textContent = "Vikten har sparats i din träningshistorik.";
 }
 
-function parseRestSeconds(restText) {
-    var match = (restText || "").match(/\d+/);
-    return match ? parseInt(match[0], 10) : 60;
+function formatGlobalTimer(seconds) {
+    var minutes = Math.floor(seconds / 60);
+    var remainingSeconds = seconds % 60;
+    return minutes + ":" + (remainingSeconds < 10 ? "0" : "") + remainingSeconds;
 }
 
-function renderRestTimerLabel(restText) {
-    var seconds = parseRestSeconds(restText);
-    document.getElementById("rest-timer-status").textContent = "Vila enligt programmet: " + seconds + " sekunder";
-    document.getElementById("start-rest-button").textContent = "Starta vilan (" + seconds + " s)";
-    document.getElementById("stop-rest-button").disabled = true;
+function renderGlobalTimer() {
+    document.getElementById("global-timer-display").textContent = formatGlobalTimer(globalTimerElapsedSeconds);
+    document.getElementById("global-timer-status").textContent = globalTimerStatus;
+    var toggleButton = document.getElementById("global-timer-toggle");
+    toggleButton.textContent = globalTimerRunning ? "Pausa" : "Starta";
+    toggleButton.setAttribute("aria-label", globalTimerRunning ? "Pausa timern" : "Starta timern");
+    toggleButton.disabled = globalTimerElapsedSeconds >= GLOBAL_TIMER_LIMIT_SECONDS;
+    document.getElementById("global-timer-reset").disabled = globalTimerRunning === false && globalTimerElapsedSeconds === 0 && !globalTimerResetTimeout;
 }
 
-function startRestTimer() {
-    if (restTimerInterval) {
-        window.clearInterval(restTimerInterval);
-        restTimerInterval = null;
+function toggleGlobalTimer() {
+    if (globalTimerRunning) {
+        pauseGlobalTimer();
+    } else {
+        startGlobalTimer();
     }
-    var exercise = getCurrentExercises()[currentExerciseIndex];
-    var seconds = exercise ? parseRestSeconds(exercise.properties["Vila"]) : 60;
-    restTimeRemaining = seconds;
-    document.getElementById("stop-rest-button").disabled = false;
-    updateRestTimerDisplay();
-    restTimerInterval = window.setInterval(function () {
-        restTimeRemaining--;
-        if (restTimeRemaining <= 0) {
-            window.clearInterval(restTimerInterval);
-            restTimerInterval = null;
-            restTimeRemaining = 0;
-            document.getElementById("rest-timer-status").textContent = "Vilan är slut – redo för nästa set.";
-            document.getElementById("stop-rest-button").disabled = true;
-            return;
-        }
-        updateRestTimerDisplay();
-    }, 1000);
 }
 
-function updateRestTimerDisplay() {
-    var minutes = Math.floor(restTimeRemaining / 60);
-    var seconds = restTimeRemaining % 60;
-    var display = (minutes < 10 ? "0" : "") + minutes + ":" + (seconds < 10 ? "0" : "") + seconds;
-    document.getElementById("rest-timer-status").textContent = "Vila kvar: " + display;
+function startGlobalTimer() {
+    if (globalTimerRunning || globalTimerElapsedSeconds >= GLOBAL_TIMER_LIMIT_SECONDS) {
+        return;
+    }
+    globalTimerRunning = true;
+    globalTimerStartedAt = new Date().getTime() - globalTimerElapsedSeconds * 1000;
+    globalTimerStatus = "Pågår";
+    renderGlobalTimer();
+    globalTimerInterval = window.setInterval(updateGlobalTimer, 1000);
 }
 
-function stopRestTimer() {
-    if (restTimerInterval) {
-        window.clearInterval(restTimerInterval);
-        restTimerInterval = null;
+function pauseGlobalTimer() {
+    if (!globalTimerRunning) {
+        return;
     }
-    restTimeRemaining = 0;
-    var status = document.getElementById("rest-timer-status");
-    var button = document.getElementById("stop-rest-button");
-    if (status) {
-        status.textContent = "Redo";
+    updateGlobalTimer();
+    if (!globalTimerRunning) {
+        return;
     }
-    if (button) {
-        button.disabled = true;
+    window.clearInterval(globalTimerInterval);
+    globalTimerInterval = null;
+    globalTimerRunning = false;
+    globalTimerElapsedSeconds = Math.floor((new Date().getTime() - globalTimerStartedAt) / 1000);
+    globalTimerStatus = "Pausad";
+    renderGlobalTimer();
+}
+
+function updateGlobalTimer() {
+    if (!globalTimerRunning) {
+        return;
     }
+    globalTimerElapsedSeconds = Math.floor((new Date().getTime() - globalTimerStartedAt) / 1000);
+    if (globalTimerElapsedSeconds >= GLOBAL_TIMER_LIMIT_SECONDS) {
+        globalTimerElapsedSeconds = GLOBAL_TIMER_LIMIT_SECONDS;
+        globalTimerRunning = false;
+        window.clearInterval(globalTimerInterval);
+        globalTimerInterval = null;
+        globalTimerStatus = "Klart";
+        renderGlobalTimer();
+        globalTimerResetTimeout = window.setTimeout(function () {
+            globalTimerResetTimeout = null;
+            globalTimerElapsedSeconds = 0;
+            globalTimerStatus = "Redo";
+            renderGlobalTimer();
+        }, 1000);
+        return;
+    }
+    renderGlobalTimer();
+}
+
+function resetGlobalTimer() {
+    if (globalTimerInterval) {
+        window.clearInterval(globalTimerInterval);
+        globalTimerInterval = null;
+    }
+    if (globalTimerResetTimeout) {
+        window.clearTimeout(globalTimerResetTimeout);
+        globalTimerResetTimeout = null;
+    }
+    globalTimerRunning = false;
+    globalTimerElapsedSeconds = 0;
+    globalTimerStartedAt = 0;
+    globalTimerStatus = "Redo";
+    renderGlobalTimer();
 }
 
 function toggleHistoryPanel() {
     var panel = document.getElementById("history-panel");
     if (panel.hidden) {
-        stopRestTimer();
         document.getElementById("exercise-list").hidden = true;
         document.getElementById("exercise-detail").hidden = true;
         panel.hidden = false;

@@ -29,6 +29,31 @@
             <button id="tv-mode-button" type="button" aria-pressed="false">TV-läge</button>
             <button id="fullscreen-button" type="button">Helskärm</button>
         </div>
+        <div class="account-management">
+            <button id="manage-toggle-button" class="manage-toggle-button" type="button" aria-controls="management-panel" aria-expanded="false">Hantera profiler och program</button>
+            <section id="management-panel" class="management-panel" aria-label="Hantera profiler och program" hidden>
+                <div class="management-grid">
+                    <section class="management-card" aria-labelledby="delete-profile-heading">
+                        <h3 id="delete-profile-heading">Ta bort användare</h3>
+                        <label for="delete-profile-select">Välj användare</label>
+                        <select id="delete-profile-select" class="management-select"></select>
+                        <p id="delete-profile-note" class="management-note"></p>
+                        <button id="delete-profile-button" class="danger-button" type="button">Ta bort användare</button>
+                    </section>
+                    <section class="management-card" aria-labelledby="delete-program-heading">
+                        <h3 id="delete-program-heading">Ta bort program</h3>
+                        <label for="delete-program-select">Välj eget program</label>
+                        <select id="delete-program-select" class="management-select"></select>
+                        <p id="delete-program-impact" class="management-note" aria-live="polite"></p>
+                        <div id="program-replacement-controls" hidden>
+                            <label for="program-replacement-select">Ersättningsprogram för berörda användare</label>
+                            <select id="program-replacement-select" class="management-select"></select>
+                        </div>
+                        <button id="delete-program-button" class="danger-button" type="button">Ta bort program</button>
+                    </section>
+                </div>
+            </section>
+        </div>
     </section>
 
     <section id="profile-editor" class="profile-editor" aria-labelledby="profile-editor-title" hidden>
@@ -62,6 +87,12 @@
         <button id="button-b" type="button" onclick="showWorkout('B')">Pass B</button>
         <button id="button-c" type="button" onclick="showWorkout('C')">Pass C</button>
     </nav>
+    <section class="workout-completion-toolbar" aria-label="Markera avklarade pass">
+        <span class="completion-heading">Avklarade:</span>
+        <label id="completion-item-a"><input id="completion-a" type="checkbox"> Pass A</label>
+        <label id="completion-item-b"><input id="completion-b" type="checkbox"> Pass B</label>
+        <label id="completion-item-c"><input id="completion-c" type="checkbox"> Pass C</label>
+    </section>
 
     <main class="main-content">
         <section id="workout-header" aria-live="polite">
@@ -87,12 +118,6 @@
                 <button id="log-exercise-button" class="log-exercise-button" type="button">Spara vikt i historiken</button>
             </section>
             <div id="detail-content"></div>
-            <section class="rest-timer" aria-labelledby="rest-timer-title">
-                <h4 id="rest-timer-title">Vilotimer</h4>
-                <p id="rest-timer-status" aria-live="polite">Redo</p>
-                <button id="start-rest-button" type="button">Starta vilan</button>
-                <button id="stop-rest-button" type="button" disabled>Stoppa</button>
-            </section>
             <nav class="detail-navigation" aria-label="Navigera mellan övningar">
                 <button id="previous-button" type="button" onclick="showAdjacentExercise(-1)">← Föregående</button>
                 <span id="detail-position"></span>
@@ -102,6 +127,18 @@
 
         <p id="status-message" role="status" aria-live="polite"></p>
     </main>
+
+    <aside class="global-timer" aria-label="Gemensam timer">
+        <div class="global-timer-readout">
+            <span class="global-timer-label">Timer</span>
+            <strong id="global-timer-display" role="timer" aria-live="off">0:00</strong>
+            <span id="global-timer-status" aria-live="polite">Redo</span>
+        </div>
+        <div class="global-timer-controls">
+            <button id="global-timer-toggle" type="button">Starta</button>
+            <button id="global-timer-reset" type="button">Nollställ</button>
+        </div>
+    </aside>
 
     <footer class="site-footer">
         <p>ELFORIUM GYM | Version 1.8</p>

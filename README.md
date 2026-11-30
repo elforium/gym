@@ -17,7 +17,11 @@ Markdown-filen läses i webbläsaren med `XMLHttpRequest` och innehåller relati
 
 Profiler, programval, visningsläge, senast valda pass, vikter och träningshistorik sparas lokalt i webbläsarens `localStorage`. Startvyn återgår till senast använda profil, program och pass; profilnamn, program och visningsläge syns som en kort rad under sidhuvudet. Använd **Meny** för att byta profil, program eller visningsläge. Vikter och historik lagras per profil; vikthistoriken följer övningens stabila ID om övningen flyttas mellan pass. Varje profil har ett eget aktivt program; samma program kan väljas av flera profiler. Ett nytt program skapas som en kopia av det valda programmet där övningar kan väljas till eller från. Ingen profilinformation eller träningsdata skickas till servern eller sparas i repositoryt. Profilväljaren är endast en lokal bekvämlighetsfunktion, inte en säker inloggning. Rensa inte webbläsardata om du vill behålla lokala profiler, vikter och historik.
 
-Ange en vikt per övning med de stora minus- och plusknapparna och välj **Spara vikt i historiken** för att registrera datum och vikt. Övningskorten visar profilens aktuella sparade vikt; innan profilen har en egen vikt används startvikten från träningsplanen. Startvikterna är redigerbara exempelvärden. Set och repetitioner räknas inte i sidan. Vilotimern startas manuellt. Knappen **Historik** visar övningsloggarna och ett diagram över viktutvecklingen. Historiken sparas per profil och beräknas lokalt.
+Under **Meny → Hantera profiler och program** kan du ta bort en användare eller ett eget program. Borttagning av en användare tar även bort den användarens vikter, träningshistorik och passmarkeringar; användarens program lämnas kvar, och den sista användaren kan inte tas bort. Familjens grundprogram är skyddat. Om ett eget program används av profiler behöver du välja ett ersättningsprogram först; deras vikter och historik behålls.
+
+Ange en vikt per övning med de stora minus- och plusknapparna och välj **Spara vikt i historiken** för att registrera datum och vikt. Övningskorten visar profilens aktuella sparade vikt; innan profilen har en egen vikt används startvikten från träningsplanen. Startvikterna är redigerbara exempelvärden. Set och repetitioner räknas inte i sidan. En gemensam timer ligger längst ned i alla vyer; den räknar upp till tre minuter och nollställs sedan automatiskt. Den kan pausas och startas igen. Knappen **Historik** visar övningsloggarna och ett diagram över viktutvecklingen. Historiken sparas per profil och beräknas lokalt.
+
+Markera ett pass som avklarat med bocken vid **Avklarade**. När en ny dag har börjat öppnar nästa sidbesök nästa pass i ordningen A → B → C. När alla tillgängliga pass är avklarade och en ny dag börjar nollställs markeringarna och ordningen börjar om från A. Avklarade pass lagras per användare.
 
 Övningsbilderna är självhostade PNG-illustrationer i `images/` och har inga externa bildberoenden.
 
@@ -41,7 +45,7 @@ Visningsläge väljs via **Meny**. TV-läge och helskärmsvy återställs när s
 - [x] 1.5 – Registrera övningsvikt utan seträknare.
 - [x] 1.6 – Vilotimer.
 - [x] 1.7 – Individuella träningsvikter.
-- [x] 1.8 – Träningshistorik, viktfokuserad övningsvy och återställd startvy.
+- [x] 1.8 – Träningshistorik, global timer, passmarkeringar och profil-/programhantering.
 - [ ] 1.9 – Export och import av träningshistorik.
 - [ ] 2.0 – Gemensam databas, inloggning och synkronisering.
 
