@@ -56,6 +56,7 @@
 
     <main class="main-content">
         <div class="display-controls">
+            <button id="history-toggle-button" type="button" aria-pressed="false">Historik</button>
             <button id="tv-mode-button" type="button" aria-pressed="false">TV-läge</button>
             <button id="fullscreen-button" type="button">Helskärm</button>
         </div>
@@ -66,9 +67,28 @@
 
         <section id="exercise-list" class="exercise-grid" aria-label="Övningar"></section>
 
+        <section id="history-panel" class="history-panel" aria-labelledby="history-title" hidden>
+            <h2 id="history-title">Träningshistorik</h2>
+            <label for="history-exercise-select">Välj övning</label>
+            <select id="history-exercise-select"></select>
+            <div id="history-content" aria-live="polite"></div>
+        </section>
+
         <section id="exercise-detail" class="exercise-detail" aria-live="polite" hidden>
             <button id="back-button" class="back-button" type="button" onclick="showWorkout(currentWorkout)">← Tillbaka till passet</button>
             <div id="detail-content"></div>
+            <section class="rest-timer" aria-labelledby="rest-timer-title">
+                <h4 id="rest-timer-title">Vilotimer</h4>
+                <p id="rest-timer-status" aria-live="polite">Redo</p>
+                <button id="start-rest-button" type="button">Starta vilan</button>
+                <button id="stop-rest-button" type="button" disabled>Stoppa</button>
+            </section>
+            <section class="set-tracker" aria-labelledby="set-tracker-title">
+                <h4 id="set-tracker-title">Dina set</h4>
+                <p class="section-hint">Fyll i repetitioner och vikt. Markera setet när du är klar.</p>
+                <div id="exercise-sets"></div>
+                <button id="finish-session-button" class="finish-session-button" type="button">Avsluta och spara passet</button>
+            </section>
             <nav class="detail-navigation" aria-label="Navigera mellan övningar">
                 <button id="previous-button" type="button" onclick="showAdjacentExercise(-1)">← Föregående</button>
                 <span id="detail-position"></span>
@@ -80,7 +100,7 @@
     </main>
 
     <footer class="site-footer">
-        <p>ELFORIUM GYM | Version 1.4</p>
+        <p>ELFORIUM GYM | Version 1.8</p>
     </footer>
 
     <script src="script.js"></script>

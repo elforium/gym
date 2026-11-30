@@ -1,4 +1,4 @@
-// Elforium Gym - Version 1.4
+// Elforium Gym - Version 1.8
 
 var workouts = {};
 var currentWorkout = "A";
@@ -8,11 +8,17 @@ var savedPrograms = [];
 var currentProfileId = "";
 var currentProgramId = "elforium-family-program";
 var tvModeEnabled = false;
+var restTimerInterval = null;
+var restTimeRemaining = 0;
+var selectedHistoryExerciseId = "";
 
 var STORAGE_KEYS = {
     users: "elforium-gym-users",
     programs: "elforium-gym-programs",
-    activeUser: "elforium-gym-active-user"
+    activeUser: "elforium-gym-active-user",
+    history: "elforium-gym-training-history",
+    weights: "elforium-gym-exercise-weights",
+    activeSession: "elforium-gym-active-session"
 };
 
 function readStorage(key, fallback) {
@@ -141,6 +147,14 @@ function initializeProfiles() {
     document.getElementById("save-program-button").onclick = saveProgram;
     document.getElementById("tv-mode-button").onclick = toggleTvMode;
     document.getElementById("fullscreen-button").onclick = toggleFullscreen;
+    document.getElementById("history-toggle-button").onclick = toggleHistoryPanel;
+    document.getElementById("history-exercise-select").onchange = function () {
+        selectedHistoryExerciseId = this.value;
+        renderHistoryPanel();
+    };
+    document.getElementById("start-rest-button").onclick = startRestTimer;
+    document.getElementById("stop-rest-button").onclick = stopRestTimer;
+    document.getElementById("finish-session-button").onclick = finishWorkoutSession;
     document.addEventListener("keydown", handleKeyboardNavigation);
 }
 
@@ -357,6 +371,10 @@ function showWorkout(workoutId) {
     document.getElementById("status-message").textContent = visibleExercises.length ? "" : "Inga övningar valda i det här passet.";
     document.getElementById("exercise-list").hidden = false;
     document.getElementById("exercise-detail").hidden = true;
+    document.getElementById("history-panel").hidden = true;
+    document.getElementById("history-toggle-button").setAttribute("aria-pressed", "false");
+    document.getElementById("history-toggle-button").textContent = "Historik";
+    stopRestTimer();
     updateNavigation(workoutId);
 
     var exerciseList = document.getElementById("exercise-list");
@@ -429,6 +447,7 @@ function showExercise(index) {
     currentExerciseIndex = index;
     var exercise = visibleExercises[index];
     var properties = exercise.properties;
+    stopRestTimer();
     var detail = document.getElementById("detail-content");
     detail.innerHTML = "";
 
@@ -450,6 +469,8 @@ function showExercise(index) {
     appendDetailField(detail, "Vilotid", properties["Vila"]);
     appendDetailField(detail, "Instruktion", properties["Instruktion"]);
     appendDetailField(detail, "Tekniktips", properties["Teknik"]);
+    renderExerciseSets(exercise);
+    renderRestTimerLabel(properties["Vila"]);
 
     document.getElementById("workout-title").textContent = "Pass " + workout.code + " – " + workout.title;
     document.getElementById("workout-description").textContent = "Övning " + (index + 1) + " av " + visibleExercises.length;
@@ -478,6 +499,432 @@ function appendDetailField(parent, label, value) {
 
 function showAdjacentExercise(direction) {
     showExercise(currentExerciseIndex + direction);
+}
+
+function getUserStorageKey(baseKey) {
+    return baseKey + "-" + currentProfileId;
+}
+
+function getActiveSessionKey() {
+    return getUserStorageKey(STORAGE_KEYS.activeSession) + "-" + currentProgramId + "-" + currentWorkout;
+}
+
+function getActiveSession(createIfMissing) {
+    var session = readStorage(getActiveSessionKey(), null);
+    if (session || !createIfMissing) {
+        return session;
+    }
+    return {
+        id: createId("session"),
+        userId: currentProfileId,
+        programId: currentProgramId,
+        workoutId: currentWorkout,
+        startedAt: new Date().toISOString(),
+        sets: {}
+    };
+}
+
+function renderExerciseSets(exercise) {
+    var container = document.getElementById("exercise-sets");
+    container.innerHTML = "";
+    var setCount = parseInt(exercise.properties["Set"], 10) || 1;
+    var session = getActiveSession(false);
+    var savedSets = session && session.sets[exercise.id] ? session.sets[exercise.id] : [];
+    var savedWeights = readStorage(getUserStorageKey(STORAGE_KEYS.weights), {});
+    var repsHint = exercise.properties["Repetitioner"] || exercise.properties["Tid"] || "";
+    var repsLabel = exercise.properties["Tid"] ? "Sekunder" : "Repetitioner";
+
+    for (var i = 0; i < setCount; i++) {
+        var savedSet = savedSets[i] || {};
+        var row = document.createElement("div");
+        row.className = "set-row";
+
+        var completeLabel = document.createElement("label");
+        completeLabel.className = "set-complete-label";
+        var complete = document.createElement("input");
+        complete.type = "checkbox";
+        complete.className = "set-complete-input";
+        complete.checked = !!savedSet.completed;
+        complete.setAttribute("aria-label", "Markera set " + (i + 1) + " som klart");
+        completeLabel.appendChild(complete);
+        completeLabel.appendChild(document.createTextNode(" Set " + (i + 1) + " klart"));
+
+        var repsField = createSetInput(repsLabel, repsHint, savedSet.reps || "");
+        var weightField = createSetInput("Vikt (kg)", "till exempel 20", savedSet.weight || savedWeights[exercise.id] || "");
+        row.appendChild(completeLabel);
+        row.appendChild(repsField.wrapper);
+        row.appendChild(weightField.wrapper);
+        container.appendChild(row);
+
+        (function (setNumber, completionInput, repetitionInput, weightInput) {
+            var save = function () {
+                saveExerciseSet(exercise, setNumber, repetitionInput.value, weightInput.value, completionInput.checked);
+            };
+            completionInput.onchange = function () {
+                save();
+                if (completionInput.checked) {
+                    startRestTimer();
+                }
+            };
+            repetitionInput.onchange = save;
+            weightInput.onchange = save;
+        })(i, complete, repsField.input, weightField.input);
+    }
+}
+
+function createSetInput(labelText, placeholder, value) {
+    var wrapper = document.createElement("label");
+    wrapper.className = "set-input-label";
+    wrapper.appendChild(document.createTextNode(labelText));
+    var input = document.createElement("input");
+    input.type = "number";
+    input.min = "0";
+    input.step = labelText === "Vikt (kg)" ? "0.5" : "1";
+    input.placeholder = placeholder;
+    input.value = value;
+    input.className = "set-value-input";
+    wrapper.appendChild(input);
+    return { wrapper: wrapper, input: input };
+}
+
+function saveExerciseSet(exercise, setIndex, reps, weight, completed) {
+    var session = getActiveSession(true);
+    if (!session.sets[exercise.id]) {
+        session.sets[exercise.id] = [];
+    }
+    session.sets[exercise.id][setIndex] = {
+        setNumber: setIndex + 1,
+        reps: reps,
+        weight: weight,
+        completed: completed
+    };
+    writeStorage(getActiveSessionKey(), session);
+
+    if (weight !== "") {
+        var savedWeights = readStorage(getUserStorageKey(STORAGE_KEYS.weights), {});
+        savedWeights[exercise.id] = weight;
+        writeStorage(getUserStorageKey(STORAGE_KEYS.weights), savedWeights);
+    }
+    updateExerciseHistory(session, exercise);
+}
+
+function updateExerciseHistory(session, exercise) {
+    var history = readStorage(getUserStorageKey(STORAGE_KEYS.history), []);
+    var existingIndex = -1;
+    for (var i = 0; i < history.length; i++) {
+        if (history[i].sessionId === session.id && history[i].exerciseId === exercise.id) {
+            existingIndex = i;
+            break;
+        }
+    }
+    var sets = session.sets[exercise.id] || [];
+    var completedSets = [];
+    for (var j = 0; j < sets.length; j++) {
+        if (sets[j] && sets[j].completed) {
+            completedSets.push(sets[j]);
+        }
+    }
+    if (!completedSets.length) {
+        if (existingIndex !== -1) {
+            history.splice(existingIndex, 1);
+            writeStorage(getUserStorageKey(STORAGE_KEYS.history), history);
+        }
+        return;
+    }
+    var entry = {
+        sessionId: session.id,
+        userId: currentProfileId,
+        programId: session.programId,
+        workoutId: session.workoutId,
+        exerciseId: exercise.id,
+        exerciseCode: exercise.code,
+        exerciseName: exercise.name,
+        date: session.startedAt,
+        sets: completedSets
+    };
+    if (existingIndex === -1) {
+        history.push(entry);
+    } else {
+        history[existingIndex] = entry;
+    }
+    writeStorage(getUserStorageKey(STORAGE_KEYS.history), history);
+}
+
+function finishWorkoutSession() {
+    stopRestTimer();
+    var sessionKey = getActiveSessionKey();
+    var session = readStorage(sessionKey, null);
+    var completedCount = 0;
+    if (session) {
+        for (var exerciseId in session.sets) {
+            if (session.sets.hasOwnProperty(exerciseId)) {
+                for (var i = 0; i < session.sets[exerciseId].length; i++) {
+                    if (session.sets[exerciseId][i] && session.sets[exerciseId][i].completed) {
+                        completedCount++;
+                    }
+                }
+            }
+        }
+    }
+    if (!completedCount) {
+        document.getElementById("status-message").textContent = "Markera minst ett set innan du avslutar passet.";
+        return;
+    }
+    try {
+        window.localStorage.removeItem(sessionKey);
+    } catch (error) {
+        // Completed sets are already stored in the exercise history.
+    }
+    document.getElementById("status-message").textContent = "Passet är sparat i din träningshistorik.";
+    showExercise(currentExerciseIndex);
+}
+
+function parseRestSeconds(restText) {
+    var match = (restText || "").match(/\d+/);
+    return match ? parseInt(match[0], 10) : 60;
+}
+
+function renderRestTimerLabel(restText) {
+    var seconds = parseRestSeconds(restText);
+    document.getElementById("rest-timer-status").textContent = "Vila enligt programmet: " + seconds + " sekunder";
+    document.getElementById("start-rest-button").textContent = "Starta vilan (" + seconds + " s)";
+    document.getElementById("stop-rest-button").disabled = true;
+}
+
+function startRestTimer() {
+    if (restTimerInterval) {
+        window.clearInterval(restTimerInterval);
+        restTimerInterval = null;
+    }
+    var exercise = getCurrentExercises()[currentExerciseIndex];
+    var seconds = exercise ? parseRestSeconds(exercise.properties["Vila"]) : 60;
+    restTimeRemaining = seconds;
+    document.getElementById("stop-rest-button").disabled = false;
+    updateRestTimerDisplay();
+    restTimerInterval = window.setInterval(function () {
+        restTimeRemaining--;
+        if (restTimeRemaining <= 0) {
+            window.clearInterval(restTimerInterval);
+            restTimerInterval = null;
+            restTimeRemaining = 0;
+            document.getElementById("rest-timer-status").textContent = "Vilan är slut – redo för nästa set.";
+            document.getElementById("stop-rest-button").disabled = true;
+            return;
+        }
+        updateRestTimerDisplay();
+    }, 1000);
+}
+
+function updateRestTimerDisplay() {
+    var minutes = Math.floor(restTimeRemaining / 60);
+    var seconds = restTimeRemaining % 60;
+    var display = (minutes < 10 ? "0" : "") + minutes + ":" + (seconds < 10 ? "0" : "") + seconds;
+    document.getElementById("rest-timer-status").textContent = "Vila kvar: " + display;
+}
+
+function stopRestTimer() {
+    if (restTimerInterval) {
+        window.clearInterval(restTimerInterval);
+        restTimerInterval = null;
+    }
+    restTimeRemaining = 0;
+    var status = document.getElementById("rest-timer-status");
+    var button = document.getElementById("stop-rest-button");
+    if (status) {
+        status.textContent = "Redo";
+    }
+    if (button) {
+        button.disabled = true;
+    }
+}
+
+function toggleHistoryPanel() {
+    var panel = document.getElementById("history-panel");
+    if (panel.hidden) {
+        stopRestTimer();
+        document.getElementById("exercise-list").hidden = true;
+        document.getElementById("exercise-detail").hidden = true;
+        panel.hidden = false;
+        document.getElementById("workout-title").textContent = "Träningshistorik";
+        document.getElementById("workout-description").textContent = "Din personliga utveckling";
+        document.getElementById("history-toggle-button").setAttribute("aria-pressed", "true");
+        document.getElementById("history-toggle-button").textContent = "Tillbaka till passet";
+        renderHistoryPanel();
+    } else {
+        showWorkout(currentWorkout);
+    }
+}
+
+function renderHistoryPanel() {
+    var history = readStorage(getUserStorageKey(STORAGE_KEYS.history), []);
+    var historyIds = {};
+    for (var i = 0; i < history.length; i++) {
+        historyIds[history[i].exerciseId] = true;
+    }
+    var select = document.getElementById("history-exercise-select");
+    select.innerHTML = "";
+    var exerciseIds = [];
+    for (var code in workouts) {
+        if (!workouts.hasOwnProperty(code)) {
+            continue;
+        }
+        for (var j = 0; j < workouts[code].exercises.length; j++) {
+            var exercise = workouts[code].exercises[j];
+            if (historyIds[exercise.id]) {
+                exerciseIds.push(exercise);
+                var option = document.createElement("option");
+                option.value = exercise.id;
+                option.textContent = exercise.code + " – " + exercise.name;
+                select.appendChild(option);
+            }
+        }
+    }
+    var content = document.getElementById("history-content");
+    content.innerHTML = "";
+    if (!exerciseIds.length) {
+        selectedHistoryExerciseId = "";
+        content.textContent = "Här visas historiken när du har markerat och sparat genomförda set.";
+        select.hidden = true;
+        return;
+    }
+    select.hidden = false;
+    var selectionExists = false;
+    for (var k = 0; k < exerciseIds.length; k++) {
+        if (exerciseIds[k].id === selectedHistoryExerciseId) {
+            selectionExists = true;
+        }
+    }
+    if (!selectionExists) {
+        selectedHistoryExerciseId = exerciseIds[0].id;
+    }
+    select.value = selectedHistoryExerciseId;
+
+    var selectedExercise = null;
+    for (var n = 0; n < exerciseIds.length; n++) {
+        if (exerciseIds[n].id === selectedHistoryExerciseId) {
+            selectedExercise = exerciseIds[n];
+            break;
+        }
+    }
+    if (!selectedExercise) {
+        return;
+    }
+    var selectedHistory = [];
+    for (var m = 0; m < history.length; m++) {
+        if (history[m].exerciseId === selectedHistoryExerciseId) {
+            selectedHistory.push(history[m]);
+        }
+    }
+    selectedHistory.sort(function (a, b) { return a.date < b.date ? -1 : (a.date > b.date ? 1 : 0); });
+    renderHistoryChart(content, selectedExercise, selectedHistory);
+    renderHistoryEntries(content, selectedHistory);
+}
+
+function createSvgElement(tagName, attributes) {
+    var element = document.createElementNS("http://www.w3.org/2000/svg", tagName);
+    for (var key in attributes) {
+        if (attributes.hasOwnProperty(key)) {
+            element.setAttribute(key, attributes[key]);
+        }
+    }
+    return element;
+}
+
+function renderHistoryChart(parent, exercise, entries) {
+    var weightedEntries = [];
+    var maxWeight = 0;
+    for (var i = 0; i < entries.length; i++) {
+        var bestWeight = null;
+        for (var j = 0; j < entries[i].sets.length; j++) {
+            var weight = parseFloat(entries[i].sets[j].weight);
+            if (!isNaN(weight) && (bestWeight === null || weight > bestWeight)) {
+                bestWeight = weight;
+            }
+        }
+        if (bestWeight !== null) {
+            weightedEntries.push({ date: entries[i].date, weight: bestWeight });
+            maxWeight = Math.max(maxWeight, bestWeight);
+        }
+    }
+    var heading = document.createElement("h3");
+    heading.textContent = exercise.code + " – " + exercise.name;
+    parent.appendChild(heading);
+    if (!weightedEntries.length) {
+        var noWeights = document.createElement("p");
+        noWeights.textContent = "Pass sparade: " + entries.length + ". Fyll i vikt för att se viktutvecklingen i diagrammet.";
+        parent.appendChild(noWeights);
+        return;
+    }
+    var caption = document.createElement("p");
+    caption.className = "chart-caption";
+    caption.textContent = "Högsta registrerade setvikt per träningspass (kg)";
+    parent.appendChild(caption);
+
+    var width = 720;
+    var height = 280;
+    var left = 60;
+    var right = 20;
+    var top = 20;
+    var bottom = 52;
+    var graphWidth = width - left - right;
+    var graphHeight = height - top - bottom;
+    var maxValue = maxWeight || 1;
+    var svg = createSvgElement("svg", { viewBox: "0 0 " + width + " " + height, role: "img", "aria-label": "Viktutveckling för " + exercise.name, class: "history-chart" });
+    svg.appendChild(createSvgElement("line", { x1: left, y1: top, x2: left, y2: height - bottom, class: "chart-axis" }));
+    svg.appendChild(createSvgElement("line", { x1: left, y1: height - bottom, x2: width - right, y2: height - bottom, class: "chart-axis" }));
+    var points = [];
+    for (var p = 0; p < weightedEntries.length; p++) {
+        var x = weightedEntries.length === 1 ? left + graphWidth / 2 : left + (graphWidth * p / (weightedEntries.length - 1));
+        var y = top + graphHeight - (weightedEntries[p].weight / maxValue) * graphHeight;
+        points.push(x + "," + y);
+    }
+    if (points.length > 1) {
+        svg.appendChild(createSvgElement("polyline", { points: points.join(" "), class: "chart-line" }));
+    }
+    for (var q = 0; q < weightedEntries.length; q++) {
+        var pointX = weightedEntries.length === 1 ? left + graphWidth / 2 : left + (graphWidth * q / (weightedEntries.length - 1));
+        var pointY = top + graphHeight - (weightedEntries[q].weight / maxValue) * graphHeight;
+        svg.appendChild(createSvgElement("circle", { cx: pointX, cy: pointY, r: 6, class: "chart-point" }));
+        var valueText = createSvgElement("text", { x: pointX, y: pointY - 10, "text-anchor": "middle", class: "chart-value" });
+        valueText.textContent = weightedEntries[q].weight + " kg";
+        svg.appendChild(valueText);
+        var dateText = createSvgElement("text", { x: pointX, y: height - bottom + 22, "text-anchor": "middle", class: "chart-date" });
+        dateText.textContent = formatHistoryDate(weightedEntries[q].date);
+        svg.appendChild(dateText);
+    }
+    parent.appendChild(svg);
+}
+
+function renderHistoryEntries(parent, entries) {
+    var heading = document.createElement("h3");
+    heading.textContent = "Registrerade pass";
+    parent.appendChild(heading);
+    var list = document.createElement("ul");
+    list.className = "history-entry-list";
+    for (var i = entries.length - 1; i >= 0; i--) {
+        var item = document.createElement("li");
+        var totalReps = 0;
+        var weights = [];
+        for (var j = 0; j < entries[i].sets.length; j++) {
+            totalReps += parseInt(entries[i].sets[j].reps, 10) || 0;
+            if (entries[i].sets[j].weight !== "") {
+                weights.push(entries[i].sets[j].weight + " kg");
+            }
+        }
+        item.textContent = formatHistoryDate(entries[i].date) + " · " + entries[i].sets.length + " set · " + (totalReps ? totalReps + " reps/sekunder · " : "") + (weights.length ? weights.join(", ") : "ingen vikt registrerad");
+        list.appendChild(item);
+    }
+    parent.appendChild(list);
+}
+
+function formatHistoryDate(value) {
+    var date = new Date(value);
+    if (isNaN(date.getTime())) {
+        return value.substring(0, 10);
+    }
+    var month = date.getMonth() + 1;
+    var day = date.getDate();
+    return date.getFullYear() + "-" + (month < 10 ? "0" : "") + month + "-" + (day < 10 ? "0" : "") + day;
 }
 
 function appendText(parent, className, text) {
