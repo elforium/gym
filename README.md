@@ -1,6 +1,6 @@
 # Elforium Gym
 
-En responsiv träningssida för familjens hemmagym. Välj en lokal användarprofil och ett träningsprogram, se illustrerade övningar i en matris, logga set och vikt, följ vilotimern och se utveckling i träningshistoriken. TV-läget ger större kort och stöd för tangentbords- eller fjärrkontrollsnavigering.
+En responsiv träningssida för familjens hemmagym. Välj en lokal användarprofil och ett träningsprogram, se illustrerade övningar i en matris, spara övningsvikter, följ vilotimern och se utveckling i träningshistoriken. TV-läget ger större kort och stöd för tangentbords- eller fjärrkontrollsnavigering.
 
 Sidan är byggd med vanlig HTML, CSS och JavaScript utan externa beroenden. Den publiceras med GitHub Pages: <https://elforium.github.io/gym/>.
 
@@ -10,24 +10,24 @@ Sidan är byggd med vanlig HTML, CSS och JavaScript utan externa beroenden. Den 
 - `style.css` – mörkt Dusty Green-tema och responsiva layouter.
 - `script.js` – läser och tolkar träningspassen, skapar övningskort och hanterar detaljvyn.
 - `workout-plan.md` – enda källan för träningsprogram och övningsinstruktioner.
-- `images/` – självhostade SVG-illustrationer för övningarna.
+- `images/` – självhostade PNG-bildrader med övningsillustrationer.
 - `AGENTS.md` – utvecklingsprinciper för projektet.
 
-Markdown-filen läses i webbläsaren med `XMLHttpRequest` och innehåller även relativa bildsökvägar för varje övning. Program och övningar får permanenta ID:n från sina stabila program- och övningskoder, så framtida träningshistorik kan hänvisa till en övning även om den flyttas till ett annat pass.
+Markdown-filen läses i webbläsaren med `XMLHttpRequest` och innehåller relativa bildsökvägar och bildposition för varje övning. Bildraderna innehåller tre illustrationer; positionen väljer rätt utsnitt. Program och övningar får permanenta ID:n från sina stabila program- och övningskoder, så framtida träningshistorik kan hänvisa till en övning även om den flyttas till ett annat pass.
 
-Profiler, programval, vikter och träningshistorik sparas lokalt i webbläsarens `localStorage`. Vikter och historik lagras per profil; vikthistoriken följer övningens stabila ID om övningen flyttas mellan pass. Varje profil har ett eget aktivt program; samma program kan väljas av flera profiler. Ett nytt program skapas som en kopia av det valda programmet där övningar kan väljas till eller från. Ingen profilinformation eller träningsdata skickas till servern eller sparas i repositoryt. Profilväljaren är endast en lokal bekvämlighetsfunktion, inte en säker inloggning. Rensa inte webbläsardata om du vill behålla lokala profiler, vikter och historik.
+Profiler, programval, visningsläge, senast valda pass, vikter och träningshistorik sparas lokalt i webbläsarens `localStorage`. Startvyn återgår till senast använda profil, program och pass; profilnamn, program och visningsläge syns som en kort rad under sidhuvudet. Använd **Meny** för att byta profil, program eller visningsläge. Vikter och historik lagras per profil; vikthistoriken följer övningens stabila ID om övningen flyttas mellan pass. Varje profil har ett eget aktivt program; samma program kan väljas av flera profiler. Ett nytt program skapas som en kopia av det valda programmet där övningar kan väljas till eller från. Ingen profilinformation eller träningsdata skickas till servern eller sparas i repositoryt. Profilväljaren är endast en lokal bekvämlighetsfunktion, inte en säker inloggning. Rensa inte webbläsardata om du vill behålla lokala profiler, vikter och historik.
 
-Ange en vikt per övning och välj **Spara i historiken** för att registrera datum och vikt. Set och repetitioner räknas inte i sidan. Vikttips återanvänder samma profils senast sparade vikt för övningen. Vilotimern startas manuellt. Knappen **Historik** visar övningsloggarna och ett diagram över viktutvecklingen. Historiken sparas per profil och beräknas lokalt.
+Ange en vikt per övning med de stora minus- och plusknapparna och välj **Spara vikt i historiken** för att registrera datum och vikt. Övningskorten visar profilens aktuella sparade vikt; innan profilen har en egen vikt används startvikten från träningsplanen. Startvikterna är redigerbara exempelvärden. Set och repetitioner räknas inte i sidan. Vilotimern startas manuellt. Knappen **Historik** visar övningsloggarna och ett diagram över viktutvecklingen. Historiken sparas per profil och beräknas lokalt.
 
-Övningsbilderna är enkla, självhostade SVG-illustrationer i `images/` och har inga externa bildberoenden.
+Övningsbilderna är självhostade PNG-illustrationer i `images/` och har inga externa bildberoenden.
 
 ## Lokal testning
 
 Öppna projektmappen i VS Code och starta en lokal statisk webbserver i projektroten, till exempel med tillägget Live Server. Öppna sedan den lokala adress som servern visar. Sidan behöver en webbserver för att läsa `workout-plan.md`; öppning direkt som `file://` stöds inte av webbläsarens säkerhetsregler för XMLHttpRequest.
 
-Kontrollera att alla tre pass laddas, att varje kort och bild öppnar rätt detalj, att föregående/nästa och tillbaka fungerar och att matrisen visas i tre kolumner på dator/TV, två på surfplatta och en i mobilens stående läge. Testa även mobil i liggande läge. Lägg till två profiler, skapa ett eget program och tilldela samma program till båda för att kontrollera delning och oberoende profilval. Registrera set och vikter för samma övning i två profiler och kontrollera att historiken hålls separat samt finns kvar efter omladdning.
+Kontrollera att alla tre pass laddas, att varje kort och bild öppnar rätt detalj, att föregående/nästa och tillbaka fungerar och att matrisen visas i tre kolumner på dator/TV, två på surfplatta och en i mobilens stående läge. Testa även mobil i liggande läge. Lägg till två profiler, skapa ett eget program och tilldela samma program till båda för att kontrollera delning och oberoende profilval. Spara vikter för samma övning i två profiler och kontrollera att historiken hålls separat samt finns kvar efter omladdning.
 
-TV-läge aktiveras med knappen **TV-läge**. Piltangenter flyttar fokus mellan korten; Enter öppnar en övning, vänster/höger byter övning och Escape går tillbaka. Knappen **Helskärm** använder webbläsarens helskärmsfunktion när den finns; om den saknas växlar den till TV-läge. Webbläsare på TV-apparater kan ha begränsat stöd för helskärm och tangentbord.
+Visningsläge väljs via **Meny**. TV-läge och helskärmsvy återställs när sidan öppnas igen. Webbläsaren kan inte gå in i faktisk helskärm automatiskt efter omladdning; välj **Helskärm** i menyn för att dölja webbläsarens kanter. Piltangenter flyttar fokus mellan korten; Enter öppnar en övning, vänster/höger byter övning och Escape går tillbaka eller stänger menyn. Webbläsare på TV-apparater kan ha begränsat stöd för helskärm och tangentbord.
 
 Ändringar publiceras först när de har granskats och godkänts. Skapa inte commit eller push utan uttryckligt godkännande.
 
@@ -41,7 +41,7 @@ TV-läge aktiveras med knappen **TV-läge**. Piltangenter flyttar fokus mellan k
 - [x] 1.5 – Registrera övningsvikt utan seträknare.
 - [x] 1.6 – Vilotimer.
 - [x] 1.7 – Individuella träningsvikter.
-- [x] 1.8 – Träningshistorik och utvecklingsgrafer.
+- [x] 1.8 – Träningshistorik, viktfokuserad övningsvy och återställd startvy.
 - [ ] 1.9 – Export och import av träningshistorik.
 - [ ] 2.0 – Gemensam databas, inloggning och synkronisering.
 

@@ -14,9 +14,14 @@ body {
     line-height: 1.45;
 }
 
-.site-header { padding: 18px 15px 8px; text-align: center; }
+.site-header { position: relative; padding: 18px 78px 8px; text-align: center; }
 .site-header h1 { margin: 0; color: #a4b49a; font-size: 34px; letter-spacing: 3px; }
-.site-header p { margin: 2px 0; color: #c5d5c1; font-size: 16px; }
+.site-header-tagline { margin: 2px 0; color: #c5d5c1; font-size: 16px; }
+.active-context { margin: 4px 0 0; color: #a4b49a; font-size: 14px; }
+.menu-toggle-button { position: absolute; top: 14px; right: 12px; min-height: 40px; padding: 6px 10px; border: 1px solid #8d9785; border-radius: 7px; background: #303832; color: #f0f0f0; font: inherit; font-size: 15px; font-weight: bold; cursor: pointer; }
+.menu-toggle-button:hover,
+.menu-toggle-button:focus { background: #465348; outline: 2px solid #c5d5c1; outline-offset: 2px; }
+.app-menu { width: calc(100% - 24px); max-width: 1100px; margin: 4px auto 10px; padding: 8px 10px; border: 1px solid #465348; border-radius: 9px; background: #28302a; }
 
 .profile-toolbar { display: flex; flex-wrap: wrap; align-items: center; justify-content: center; gap: 8px; padding: 5px 15px 10px; color: #c5d5c1; font-size: 15px; }
 .profile-toolbar select,
@@ -92,7 +97,7 @@ body {
     text-align: left;
     cursor: pointer;
 }
-.exercise-thumbnail { width: 100%; height: 72px; margin-bottom: 7px; border-radius: 5px; background: #e6ebe3; object-fit: cover; }
+.exercise-thumbnail { display: block; width: 110px; height: 110px; flex: 0 0 110px; align-self: center; margin-bottom: 7px; border-radius: 5px; background-color: #e6ebe3; background-repeat: no-repeat; background-size: 300% auto; }
 .exercise-card-content { display: flex; min-width: 0; width: 100%; flex-direction: column; }
 .exercise-id { color: #a4b49a; font-size: 16px; font-weight: bold; }
 .exercise-title { margin-top: 2px; font-size: 23px; font-weight: bold; line-height: 1.2; }
@@ -100,17 +105,17 @@ body {
 
 .exercise-detail { max-width: 850px; margin: 0 auto; }
 .back-button { padding: 8px 16px; font-size: 18px; }
-.detail-title { margin: 20px 0 8px; color: #fff; font-size: 32px; }
+.detail-title { margin: 12px 0 8px; color: #fff; font-size: 30px; }
 .detail-meta { margin: 0 0 16px; font-size: 22px; }
 .detail-section { padding: 9px 0; border-top: 1px solid #465348; }
 .detail-section h4 { margin: 0 0 3px; color: #a4b49a; font-size: 19px; }
 .detail-section p { margin: 0; font-size: 19px; }
-.exercise-detail-image { display: block; width: 100%; max-height: 340px; margin: 12px 0; border-radius: 10px; background: #e6ebe3; object-fit: contain; }
+.exercise-detail-image { display: block; width: 100%; max-width: 620px; height: 620px; margin: 12px auto; border-radius: 10px; background-color: #202522; background-repeat: no-repeat; background-size: 300% auto; }
 .rest-timer,
 .exercise-log,
 .history-panel { margin-top: 18px; padding: 16px; border: 1px solid #465348; border-radius: 9px; background: #28302a; }
-.rest-timer h4,
-.exercise-log h4 { margin: 0 0 8px; color: #a4b49a; font-size: 21px; }
+.rest-timer h4 { margin: 0 0 8px; color: #a4b49a; font-size: 21px; }
+.exercise-log h3 { margin: 0 0 10px; color: #a4b49a; font-size: 23px; }
 .rest-timer p { display: inline-block; min-width: 190px; margin: 4px 12px 4px 0; color: #c5d5c1; font-size: 20px; font-weight: bold; }
 .rest-timer button,
 .log-exercise-button { min-height: 42px; margin: 4px 6px 4px 0; padding: 7px 14px; border: 1px solid #8d9785; border-radius: 7px; background: #343d35; color: #fff; font: inherit; font-weight: bold; cursor: pointer; }
@@ -118,9 +123,15 @@ body {
 .log-exercise-button:focus { background: #465348; outline: 2px solid #c5d5c1; outline-offset: 2px; }
 .rest-timer button:disabled { opacity: .5; cursor: default; }
 .section-hint { margin: 0 0 12px; color: #c5d5c1; font-size: 15px; }
-.exercise-weight-field { max-width: 260px; margin: 8px 0 6px; }
-.set-input-label { display: block; color: #c5d5c1; font-size: 14px; }
-.set-value-input { width: 100%; min-height: 40px; margin-top: 3px; padding: 6px 8px; border: 1px solid #8d9785; border-radius: 6px; background: #202522; color: #fff; font-size: 18px; }
+.weight-control-row { display: flex; align-items: center; gap: 12px; }
+.weight-adjust-button { width: 72px; min-width: 72px; height: 72px; border: 2px solid #8d9785; border-radius: 10px; background: #343d35; color: #fff; font-size: 42px; font-weight: bold; line-height: 1; cursor: pointer; }
+.weight-adjust-button:hover,
+.weight-adjust-button:focus { background: #465348; outline: 2px solid #c5d5c1; outline-offset: 2px; }
+.weight-adjust-button:disabled { opacity: .45; cursor: default; }
+.weight-value-wrap { display: flex; min-width: 0; flex: 1; align-items: center; justify-content: center; gap: 9px; }
+.weight-value-input { width: 100%; max-width: 230px; min-width: 0; height: 72px; padding: 6px 10px; border: 2px solid #8d9785; border-radius: 10px; background: #202522; color: #fff; font-size: 38px; font-weight: bold; text-align: center; }
+.weight-value-input:focus { outline: 2px solid #c5d5c1; outline-offset: 2px; }
+.weight-unit { color: #c5d5c1; font-size: 23px; font-weight: bold; }
 .history-panel h2 { margin-top: 0; color: #a4b49a; }
 .history-panel > label { margin-right: 8px; color: #c5d5c1; }
 .history-panel select { min-height: 40px; max-width: 100%; padding: 6px 10px; border: 1px solid #8d9785; border-radius: 6px; background: #202522; color: #f0f0f0; font-size: 16px; }
@@ -142,17 +153,17 @@ body {
 .site-footer p { margin: 0; }
 [hidden] { display: none !important; }
 
-.tv-mode .site-header { padding: 5px 10px; }
+.tv-mode .site-header { padding: 5px 78px 8px; }
 .tv-mode .site-header h1 { font-size: 26px; }
-.tv-mode .site-header p { display: none; }
-.tv-mode .profile-toolbar,
-.tv-mode .display-controls { display: none; }
+.tv-mode .site-header-tagline { display: none; }
+.tv-mode .active-context { margin-top: 2px; font-size: 13px; }
+.tv-mode .menu-toggle-button { top: 4px; min-height: 36px; }
 .tv-mode .workout-navigation { padding: 4px 10px; }
 .tv-mode .workout-navigation button { min-height: 44px; padding: 5px 24px; font-size: 20px; }
 .tv-mode .main-content { padding-top: 0; }
 .tv-mode .exercise-grid { gap: 10px; }
 .tv-mode .exercise-card { min-height: 145px; padding: 10px 13px; }
-.tv-mode .exercise-thumbnail { height: 76px; }
+.tv-mode .exercise-thumbnail { width: 86px; height: 86px; flex-basis: 86px; }
 .tv-mode .exercise-title { font-size: 21px; }
 .tv-mode .exercise-meta { margin-top: 4px; font-size: 16px; }
 .tv-mode .site-footer { margin-top: 6px; padding: 5px; }
@@ -178,6 +189,11 @@ body {
     body { font-size: 16px; }
     .site-header { padding-top: 12px; }
     .site-header h1 { font-size: 27px; letter-spacing: 2px; }
+    .site-header { padding-right: 70px; padding-left: 70px; }
+    .menu-toggle-button { top: 10px; right: 8px; min-height: 38px; padding: 5px 8px; font-size: 14px; }
+    .active-context { font-size: 12px; }
+    .tv-mode .site-header { padding-right: 70px; padding-left: 70px; }
+    .tv-mode .site-header h1 { font-size: 24px; letter-spacing: 2px; }
     .workout-navigation { gap: 6px; padding: 8px; }
     .workout-navigation button { min-width: 0; padding: 8px 16px; font-size: 18px; }
     .main-content { padding: 4px 12px 10px; }
@@ -190,6 +206,13 @@ body {
     .exercise-title { font-size: 21px; }
     .exercise-meta { margin-top: 5px; font-size: 17px; }
     .detail-title { font-size: 26px; }
+    .exercise-detail-image { height: 350px; }
+    .exercise-log { padding: 12px; }
+    .weight-control-row { gap: 8px; }
+    .weight-adjust-button { width: 60px; min-width: 60px; height: 64px; font-size: 36px; }
+    .weight-value-input { height: 64px; padding: 5px; font-size: 32px; }
+    .weight-value-wrap { gap: 5px; }
+    .weight-unit { font-size: 19px; }
     .detail-navigation button { padding: 8px 11px; font-size: 16px; }
     .history-panel { padding: 12px; }
     .chart-value, .chart-date { font-size: 11px; }
@@ -198,7 +221,7 @@ body {
 @media screen and (max-width: 900px) and (orientation: landscape) {
     .site-header { padding-top: 5px; }
     .site-header h1 { font-size: 24px; }
-    .site-header p { font-size: 14px; }
+    .site-header-tagline { font-size: 14px; }
     .workout-navigation { padding: 4px 10px; }
     .workout-navigation button { min-height: 38px; padding: 4px 18px; font-size: 17px; }
     .main-content { padding-top: 0; }
@@ -206,17 +229,18 @@ body {
     #workout-description { font-size: 14px; }
     .exercise-grid { grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 7px; }
     .exercise-card { min-height: 88px; padding: 8px 10px; }
-    .exercise-thumbnail { height: 45px; margin-bottom: 4px; }
+    .exercise-thumbnail { width: 70px; height: 70px; flex-basis: 70px; margin-bottom: 4px; }
     .exercise-id { font-size: 13px; }
     .exercise-title { font-size: 16px; }
     .exercise-meta { margin-top: 4px; font-size: 14px; }
     .site-footer { margin-top: 6px; padding: 5px; }
-    .tv-mode .site-header { padding: 2px 8px; }
+    .tv-mode .site-header { padding: 2px 60px 4px; }
     .tv-mode .site-header h1 { font-size: 20px; }
+    .tv-mode .menu-toggle-button { top: 1px; right: 6px; min-height: 32px; padding: 3px 7px; font-size: 13px; }
     .tv-mode .workout-navigation button { min-height: 34px; padding: 3px 14px; font-size: 16px; }
     .tv-mode .exercise-grid { gap: 6px; }
     .tv-mode .exercise-card { min-height: 78px; padding: 5px 7px; }
-    .tv-mode .exercise-thumbnail { height: 40px; margin-bottom: 2px; }
+    .tv-mode .exercise-thumbnail { width: 58px; height: 58px; flex-basis: 58px; margin-bottom: 2px; }
     .tv-mode .exercise-id { font-size: 12px; }
     .tv-mode .exercise-title { font-size: 14px; }
     .tv-mode .exercise-meta { font-size: 12px; }

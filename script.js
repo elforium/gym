@@ -7,6 +7,7 @@ var profiles = [];
 var savedPrograms = [];
 var currentProfileId = "";
 var currentProgramId = "elforium-family-program";
+var currentDisplayMode = "normal";
 var tvModeEnabled = false;
 var restTimerInterval = null;
 var restTimeRemaining = 0;
@@ -16,6 +17,8 @@ var STORAGE_KEYS = {
     users: "elforium-gym-users",
     programs: "elforium-gym-programs",
     activeUser: "elforium-gym-active-user",
+    displayMode: "elforium-gym-display-mode",
+    workout: "elforium-gym-active-workout",
     history: "elforium-gym-training-history",
     weights: "elforium-gym-exercise-weights"
 };
@@ -44,6 +47,15 @@ function readTextStorage(key, fallback) {
         return window.localStorage.getItem(key) || fallback;
     } catch (error) {
         return fallback;
+    }
+}
+
+function writeTextStorage(key, value) {
+    try {
+        window.localStorage.setItem(key, value);
+        return true;
+    } catch (error) {
+        return false;
     }
 }
 
@@ -133,7 +145,10 @@ function initializeProfiles() {
     }
     renderProfileSelect();
     selectProfile(currentProfileId, false);
+    var savedDisplayMode = readTextStorage(STORAGE_KEYS.displayMode, "normal");
+    setDisplayMode(savedDisplayMode === "tv" || savedDisplayMode === "fullscreen" ? savedDisplayMode : "normal", false);
 
+    document.getElementById("menu-toggle-button").onclick = toggleAppMenu;
     document.getElementById("profile-select").onchange = function () {
         selectProfile(this.value, true);
     };
@@ -146,7 +161,10 @@ function initializeProfiles() {
     document.getElementById("save-program-button").onclick = saveProgram;
     document.getElementById("tv-mode-button").onclick = toggleTvMode;
     document.getElementById("fullscreen-button").onclick = toggleFullscreen;
-    document.getElementById("history-toggle-button").onclick = toggleHistoryPanel;
+    document.getElementById("history-toggle-button").onclick = function () {
+        toggleHistoryPanel();
+        closeAppMenu();
+    };
     document.getElementById("history-exercise-select").onchange = function () {
         selectedHistoryExerciseId = this.value;
         renderHistoryPanel();
@@ -187,6 +205,7 @@ function selectProfile(profileId, resetWorkout) {
     if (!findProgram(currentProgramId)) {
         currentProgramId = "elforium-family-program";
     }
+    currentWorkout = getProfileStartingWorkout();
     try {
         window.localStorage.setItem(STORAGE_KEYS.activeUser, currentProfileId);
     } catch (error) {
@@ -194,8 +213,9 @@ function selectProfile(profileId, resetWorkout) {
     }
     document.getElementById("profile-select").value = currentProfileId;
     renderProgramSelect();
+    updateActiveContext();
     if (resetWorkout) {
-        showWorkout("A");
+        showWorkout(currentWorkout);
     }
 }
 
@@ -262,6 +282,7 @@ function assignProgram() {
         profile.programId = currentProgramId;
         writeStorage(STORAGE_KEYS.users, profiles);
     }
+    updateActiveContext();
     showWorkout("A");
 }
 
@@ -339,6 +360,7 @@ function saveProgram() {
     }
     renderProgramSelect();
     closeProgramEditor();
+    updateActiveContext();
     showWorkout("A");
 }
 
@@ -357,12 +379,24 @@ function getVisibleExercises(workout) {
     return visible;
 }
 
+function getProfileStartingWorkout() {
+    var savedWorkout = readTextStorage(getUserStorageKey(STORAGE_KEYS.workout), "A");
+    var codes = [savedWorkout, "A", "B", "C"];
+    for (var i = 0; i < codes.length; i++) {
+        if (workouts[codes[i]] && getVisibleExercises(workouts[codes[i]]).length) {
+            return codes[i];
+        }
+    }
+    return "A";
+}
+
 function showWorkout(workoutId) {
     currentWorkout = workoutId;
     var workout = workouts[workoutId];
     if (!workout) {
         return;
     }
+    writeTextStorage(getUserStorageKey(STORAGE_KEYS.workout), workoutId);
     var visibleExercises = getVisibleExercises(workout);
     document.getElementById("workout-title").textContent = "Pass " + workout.code + " – " + workout.title;
     document.getElementById("workout-description").textContent = visibleExercises.length + " övningar · Välj en övning för instruktioner";
@@ -406,15 +440,11 @@ function createExerciseCard(exercise, index) {
     var card = document.createElement("button");
     card.type = "button";
     card.className = "exercise-card";
-    card.setAttribute("aria-label", exercise.name + ", " + exercise.code + ", öppna instruktioner");
+    card.setAttribute("aria-label", exercise.name + ", " + getExerciseWeight(exercise) + " kilogram, " + exercise.code + ", öppna instruktioner");
     card.onclick = function () { showExercise(index); };
 
     if (properties["Bild"]) {
-        var image = document.createElement("img");
-        image.className = "exercise-thumbnail";
-        image.src = properties["Bild"];
-        image.alt = "";
-        card.appendChild(image);
+        card.appendChild(createExerciseImage(exercise, "exercise-thumbnail", "Illustration av " + exercise.name));
     }
     var content = document.createElement("span");
     content.className = "exercise-card-content";
@@ -424,7 +454,8 @@ function createExerciseCard(exercise, index) {
     content.appendChild(id);
     var title = document.createElement("span");
     title.className = "exercise-title";
-    title.textContent = exercise.name;
+    title.textContent = exercise.name + " (" + getExerciseWeight(exercise) + " kg)";
+    card.setAttribute("data-exercise-id", exercise.id);
     content.appendChild(title);
     var repetitions = properties["Repetitioner"] || properties["Tid"] || "";
     appendText(content, "exercise-meta", (properties["Set"] || "") + " set × " + repetitions);
@@ -449,17 +480,9 @@ function showExercise(index) {
     var detail = document.getElementById("detail-content");
     detail.innerHTML = "";
 
-    var heading = document.createElement("h3");
-    heading.className = "detail-title";
-    heading.textContent = exercise.code + " – " + exercise.name;
-    detail.appendChild(heading);
+    document.getElementById("exercise-detail-title").textContent = exercise.code + " – " + exercise.name;
     if (properties["Bild"]) {
-        var image = document.createElement("img");
-        image.className = "exercise-detail-image";
-        image.src = properties["Bild"];
-        image.alt = "Illustration av " + exercise.name;
-        image.onerror = function () { this.hidden = true; };
-        detail.appendChild(image);
+        detail.appendChild(createExerciseImage(exercise, "exercise-detail-image", "Illustration av " + exercise.name));
     }
     var repetitions = properties["Repetitioner"] || properties["Tid"] || "";
     appendText(detail, "exercise-meta detail-meta", (properties["Set"] || "") + " set × " + repetitions);
@@ -495,6 +518,16 @@ function appendDetailField(parent, label, value) {
     parent.appendChild(section);
 }
 
+function createExerciseImage(exercise, className, description) {
+    var image = document.createElement("div");
+    image.className = className;
+    image.setAttribute("role", "img");
+    image.setAttribute("aria-label", description);
+    image.style.backgroundImage = "url('" + exercise.properties["Bild"] + "')";
+    image.style.backgroundPosition = exercise.properties["Bildposition"] || "50% center";
+    return image;
+}
+
 function showAdjacentExercise(direction) {
     showExercise(currentExerciseIndex + direction);
 }
@@ -506,34 +539,78 @@ function getUserStorageKey(baseKey) {
 function renderExerciseWeight(exercise) {
     var weightContainer = document.getElementById("exercise-weight");
     weightContainer.innerHTML = "";
-    var savedWeights = readStorage(getUserStorageKey(STORAGE_KEYS.weights), {});
-    var history = readStorage(getUserStorageKey(STORAGE_KEYS.history), []);
-    var exerciseWeight = savedWeights[exercise.id] || getLatestExerciseWeight(history, exercise.id) || "";
-    var weightField = createSetInput("Vikt för övningen (kg)", "till exempel 20", exerciseWeight);
-    weightField.wrapper.className = "set-input-label exercise-weight-field";
-    weightContainer.appendChild(weightField.wrapper);
-    weightField.input.setAttribute("aria-label", "Vikt för " + exercise.name + " i kilogram");
-    weightField.input.onchange = function () {
-        saveExerciseWeight(exercise, weightField.input.value);
+    var step = parseFloat(exercise.properties["Viktsteg"]) || 1;
+    var controls = document.createElement("div");
+    controls.className = "weight-control-row";
+
+    var minusButton = document.createElement("button");
+    minusButton.type = "button";
+    minusButton.className = "weight-adjust-button";
+    minusButton.textContent = "−";
+    minusButton.setAttribute("aria-label", "Minska vikten för " + exercise.name);
+    controls.appendChild(minusButton);
+
+    var valueWrap = document.createElement("div");
+    valueWrap.className = "weight-value-wrap";
+    var weightInput = document.createElement("input");
+    weightInput.id = "exercise-weight-input";
+    weightInput.type = "number";
+    weightInput.min = "0";
+    weightInput.step = String(step);
+    weightInput.value = getExerciseWeight(exercise);
+    weightInput.className = "weight-value-input";
+    weightInput.setAttribute("aria-label", "Vikt för " + exercise.name + " i kilogram");
+    valueWrap.appendChild(weightInput);
+    var unit = document.createElement("span");
+    unit.className = "weight-unit";
+    unit.textContent = "kg";
+    valueWrap.appendChild(unit);
+    controls.appendChild(valueWrap);
+
+    var plusButton = document.createElement("button");
+    plusButton.type = "button";
+    plusButton.className = "weight-adjust-button";
+    plusButton.textContent = "+";
+    plusButton.setAttribute("aria-label", "Öka vikten för " + exercise.name);
+    controls.appendChild(plusButton);
+    weightContainer.appendChild(controls);
+
+    minusButton.onclick = function () { adjustExerciseWeight(exercise, weightInput, -step, minusButton); };
+    plusButton.onclick = function () { adjustExerciseWeight(exercise, weightInput, step, minusButton); };
+    weightInput.onchange = function () {
+        var value = parseFloat(weightInput.value);
+        if (isNaN(value) || value < 0) {
+            value = 0;
+            weightInput.value = "0";
+        }
+        saveExerciseWeight(exercise, String(value));
+        minusButton.disabled = value <= 0;
     };
+    minusButton.disabled = parseFloat(weightInput.value) <= 0;
     document.getElementById("log-exercise-button").onclick = function () {
-        saveExerciseHistory(exercise, weightField.input.value);
+        saveExerciseHistory(exercise, weightInput.value);
     };
 }
 
-function createSetInput(labelText, placeholder, value) {
-    var wrapper = document.createElement("label");
-    wrapper.className = "set-input-label";
-    wrapper.appendChild(document.createTextNode(labelText));
-    var input = document.createElement("input");
-    input.type = "number";
-    input.min = "0";
-    input.step = labelText.indexOf("Vikt") !== -1 ? "0.5" : "1";
-    input.placeholder = placeholder;
-    input.value = value;
-    input.className = "set-value-input";
-    wrapper.appendChild(input);
-    return { wrapper: wrapper, input: input };
+function getExerciseWeight(exercise) {
+    var savedWeights = readStorage(getUserStorageKey(STORAGE_KEYS.weights), {});
+    if (savedWeights[exercise.id] !== undefined) {
+        return savedWeights[exercise.id];
+    }
+    var history = readStorage(getUserStorageKey(STORAGE_KEYS.history), []);
+    var latestWeight = getLatestExerciseWeight(history, exercise.id);
+    return latestWeight !== "" ? latestWeight : (exercise.properties["Startvikt"] || "0");
+}
+
+function adjustExerciseWeight(exercise, weightInput, adjustment, minusButton) {
+    var currentWeight = parseFloat(weightInput.value);
+    if (isNaN(currentWeight)) {
+        currentWeight = 0;
+    }
+    var newWeight = Math.max(0, Math.round((currentWeight + adjustment) * 100) / 100);
+    weightInput.value = String(newWeight);
+    minusButton.disabled = newWeight <= 0;
+    saveExerciseWeight(exercise, weightInput.value);
 }
 
 function getHistoryEntryWeight(entry) {
@@ -574,6 +651,20 @@ function saveExerciseWeight(exercise, weight) {
         savedWeights[exercise.id] = weight;
     }
     writeStorage(getUserStorageKey(STORAGE_KEYS.weights), savedWeights);
+    updateExerciseCardWeights(exercise, weight);
+}
+
+function updateExerciseCardWeights(exercise, weight) {
+    var cards = document.querySelectorAll(".exercise-card[data-exercise-id]");
+    for (var i = 0; i < cards.length; i++) {
+        if (cards[i].getAttribute("data-exercise-id") === exercise.id) {
+            var title = cards[i].querySelector(".exercise-title");
+            if (title) {
+                title.textContent = exercise.name + " (" + weight + " kg)";
+            }
+            cards[i].setAttribute("aria-label", exercise.name + ", " + weight + " kilogram, " + exercise.code + ", öppna instruktioner");
+        }
+    }
 }
 
 function saveExerciseHistory(exercise, weight) {
@@ -716,7 +807,7 @@ function renderHistoryPanel() {
     content.innerHTML = "";
     if (!exerciseIds.length) {
         selectedHistoryExerciseId = "";
-        content.textContent = "Här visas historiken när du har markerat och sparat genomförda set.";
+        content.textContent = "Här visas historiken när du har sparat en vikt för en övning.";
         select.hidden = true;
         return;
     }
@@ -861,17 +952,63 @@ function appendText(parent, className, text) {
     parent.appendChild(element);
 }
 
-function toggleTvMode() {
-    tvModeEnabled = !tvModeEnabled;
+function updateActiveContext() {
+    var profile = findProfile(currentProfileId);
+    var program = findProgram(currentProgramId);
+    var modeName = currentDisplayMode === "fullscreen" ? "Helskärmsvy" : (currentDisplayMode === "tv" ? "TV-läge" : "Standardläge");
+    var context = document.getElementById("active-context");
+    if (!context) {
+        return;
+    }
+    context.textContent = "Tränar: " + (profile ? profile.name : "") + " · Program: " + (program ? program.name : "") + " · Läge: " + modeName;
+}
+
+function setDisplayMode(mode, persist) {
+    if (mode !== "normal" && mode !== "tv" && mode !== "fullscreen") {
+        mode = "normal";
+    }
+    currentDisplayMode = mode;
+    tvModeEnabled = mode !== "normal";
     document.body.className = tvModeEnabled ? "tv-mode" : "";
-    document.getElementById("tv-mode-button").setAttribute("aria-pressed", tvModeEnabled ? "true" : "false");
-    document.getElementById("tv-mode-button").textContent = tvModeEnabled ? "Avsluta TV-läge" : "TV-läge";
+    var modeButton = document.getElementById("tv-mode-button");
+    if (modeButton) {
+        modeButton.setAttribute("aria-pressed", tvModeEnabled ? "true" : "false");
+        modeButton.textContent = tvModeEnabled ? "Standardläge" : "TV-läge";
+    }
+    if (persist !== false) {
+        writeTextStorage(STORAGE_KEYS.displayMode, mode);
+    }
+    updateActiveContext();
+}
+
+function toggleAppMenu() {
+    var menu = document.getElementById("app-menu");
+    var button = document.getElementById("menu-toggle-button");
+    var shouldOpen = menu.hidden;
+    menu.hidden = !shouldOpen;
+    button.setAttribute("aria-expanded", shouldOpen ? "true" : "false");
+    button.textContent = shouldOpen ? "✕ Meny" : "☰ Meny";
+}
+
+function closeAppMenu() {
+    var menu = document.getElementById("app-menu");
+    var button = document.getElementById("menu-toggle-button");
+    menu.hidden = true;
+    button.setAttribute("aria-expanded", "false");
+    button.textContent = "☰ Meny";
+}
+
+function toggleTvMode() {
+    setDisplayMode(tvModeEnabled ? "normal" : "tv", true);
+    closeAppMenu();
 }
 
 function toggleFullscreen() {
     var root = document.documentElement;
     var isFullscreen = document.fullscreenElement || document.webkitFullscreenElement;
+    closeAppMenu();
     if (isFullscreen) {
+        setDisplayMode("normal", true);
         if (document.exitFullscreen) {
             document.exitFullscreen();
         } else if (document.webkitExitFullscreen) {
@@ -879,17 +1016,32 @@ function toggleFullscreen() {
         }
         return;
     }
-    if (!tvModeEnabled) {
-        toggleTvMode();
-    }
+    setDisplayMode("fullscreen", true);
     var request = root.requestFullscreen || root.webkitRequestFullscreen || root.webkitRequestFullScreen;
-    if (request) {
-        request.call(root);
+    if (!request) {
+        setDisplayMode("tv", true);
+        return;
+    }
+    try {
+        var requestResult = request.call(root);
+        if (requestResult && typeof requestResult.catch === "function") {
+            requestResult.catch(function () {
+                setDisplayMode("tv", true);
+                document.getElementById("status-message").textContent = "Webbläsaren tillåter inte helskärm just nu. TV-läget är aktivt.";
+            });
+        }
+    } catch (error) {
+        setDisplayMode("tv", true);
+        document.getElementById("status-message").textContent = "Webbläsaren tillåter inte helskärm just nu. TV-läget är aktivt.";
     }
 }
 
 function handleKeyboardNavigation(event) {
     var key = event.key || event.keyCode;
+    if ((key === "Escape" || key === 27) && !document.getElementById("app-menu").hidden) {
+        closeAppMenu();
+        return;
+    }
     if (event.target.tagName === "INPUT" || event.target.tagName === "SELECT" || event.target.tagName === "TEXTAREA") {
         return;
     }
@@ -954,6 +1106,9 @@ document.addEventListener("webkitfullscreenchange", updateFullscreenButton);
 function updateFullscreenButton() {
     var isFullscreen = document.fullscreenElement || document.webkitFullscreenElement;
     document.getElementById("fullscreen-button").textContent = isFullscreen ? "Avsluta helskärm" : "Helskärm";
+    if (!isFullscreen && currentDisplayMode === "fullscreen") {
+        setDisplayMode("tv", true);
+    }
 }
 
 loadWorkoutPlan();

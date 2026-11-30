@@ -10,16 +10,25 @@
 <body>
     <header class="site-header">
         <h1>ELFORIUM GYM</h1>
-        <p>Träna tillsammans, utvecklas var för sig</p>
+        <p class="site-header-tagline">Träna tillsammans, utvecklas var för sig</p>
+        <button id="menu-toggle-button" class="menu-toggle-button" type="button" aria-controls="app-menu" aria-expanded="false">☰ Meny</button>
+        <p id="active-context" class="active-context" aria-live="polite"></p>
     </header>
 
-    <section class="profile-toolbar" aria-label="Användare och träningsprogram">
-        <label for="profile-select">Tränar</label>
-        <select id="profile-select" aria-label="Välj användare"></select>
-        <button id="add-profile-button" type="button">Lägg till användare</button>
-        <label for="program-select">Program</label>
-        <select id="program-select" aria-label="Välj träningsprogram"></select>
-        <button id="create-program-button" type="button">Skapa program</button>
+    <section id="app-menu" class="app-menu" aria-label="Meny" hidden>
+        <section class="profile-toolbar" aria-label="Användare och träningsprogram">
+            <label for="profile-select">Tränar</label>
+            <select id="profile-select" aria-label="Välj användare"></select>
+            <button id="add-profile-button" type="button">Lägg till användare</button>
+            <label for="program-select">Program</label>
+            <select id="program-select" aria-label="Välj träningsprogram"></select>
+            <button id="create-program-button" type="button">Skapa program</button>
+        </section>
+        <div class="display-controls">
+            <button id="history-toggle-button" type="button" aria-pressed="false">Historik</button>
+            <button id="tv-mode-button" type="button" aria-pressed="false">TV-läge</button>
+            <button id="fullscreen-button" type="button">Helskärm</button>
+        </div>
     </section>
 
     <section id="profile-editor" class="profile-editor" aria-labelledby="profile-editor-title" hidden>
@@ -55,11 +64,6 @@
     </nav>
 
     <main class="main-content">
-        <div class="display-controls">
-            <button id="history-toggle-button" type="button" aria-pressed="false">Historik</button>
-            <button id="tv-mode-button" type="button" aria-pressed="false">TV-läge</button>
-            <button id="fullscreen-button" type="button">Helskärm</button>
-        </div>
         <section id="workout-header" aria-live="polite">
             <h2 id="workout-title">Träningsprogram</h2>
             <p id="workout-description">Välj ett träningspass.</p>
@@ -76,18 +80,18 @@
 
         <section id="exercise-detail" class="exercise-detail" aria-live="polite" hidden>
             <button id="back-button" class="back-button" type="button" onclick="showWorkout(currentWorkout)">← Tillbaka till passet</button>
+            <h2 id="exercise-detail-title" class="detail-title"></h2>
+            <section class="exercise-log" aria-labelledby="exercise-log-title">
+                <h3 id="exercise-log-title">Vikt</h3>
+                <div id="exercise-weight"></div>
+                <button id="log-exercise-button" class="log-exercise-button" type="button">Spara vikt i historiken</button>
+            </section>
             <div id="detail-content"></div>
             <section class="rest-timer" aria-labelledby="rest-timer-title">
                 <h4 id="rest-timer-title">Vilotimer</h4>
                 <p id="rest-timer-status" aria-live="polite">Redo</p>
                 <button id="start-rest-button" type="button">Starta vilan</button>
                 <button id="stop-rest-button" type="button" disabled>Stoppa</button>
-            </section>
-            <section class="exercise-log" aria-labelledby="exercise-log-title">
-                <h4 id="exercise-log-title">Registrera övningen</h4>
-                <p class="section-hint">Ange vikten en gång och spara den i din historik när passet är klart.</p>
-                <div id="exercise-weight"></div>
-                <button id="log-exercise-button" class="log-exercise-button" type="button">Spara i historiken</button>
             </section>
             <nav class="detail-navigation" aria-label="Navigera mellan övningar">
                 <button id="previous-button" type="button" onclick="showAdjacentExercise(-1)">← Föregående</button>
