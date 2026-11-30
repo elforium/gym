@@ -17,8 +17,7 @@ var STORAGE_KEYS = {
     programs: "elforium-gym-programs",
     activeUser: "elforium-gym-active-user",
     history: "elforium-gym-training-history",
-    weights: "elforium-gym-exercise-weights",
-    activeSession: "elforium-gym-active-session"
+    weights: "elforium-gym-exercise-weights"
 };
 
 function readStorage(key, fallback) {
@@ -154,7 +153,6 @@ function initializeProfiles() {
     };
     document.getElementById("start-rest-button").onclick = startRestTimer;
     document.getElementById("stop-rest-button").onclick = stopRestTimer;
-    document.getElementById("finish-session-button").onclick = finishWorkoutSession;
     document.addEventListener("keydown", handleKeyboardNavigation);
 }
 
@@ -469,7 +467,7 @@ function showExercise(index) {
     appendDetailField(detail, "Vilotid", properties["Vila"]);
     appendDetailField(detail, "Instruktion", properties["Instruktion"]);
     appendDetailField(detail, "Tekniktips", properties["Teknik"]);
-    renderExerciseSets(exercise);
+    renderExerciseWeight(exercise);
     renderRestTimerLabel(properties["Vila"]);
 
     document.getElementById("workout-title").textContent = "Pass " + workout.code + " – " + workout.title;
@@ -505,71 +503,22 @@ function getUserStorageKey(baseKey) {
     return baseKey + "-" + currentProfileId;
 }
 
-function getActiveSessionKey() {
-    return getUserStorageKey(STORAGE_KEYS.activeSession) + "-" + currentProgramId + "-" + currentWorkout;
-}
-
-function getActiveSession(createIfMissing) {
-    var session = readStorage(getActiveSessionKey(), null);
-    if (session || !createIfMissing) {
-        return session;
-    }
-    return {
-        id: createId("session"),
-        userId: currentProfileId,
-        programId: currentProgramId,
-        workoutId: currentWorkout,
-        startedAt: new Date().toISOString(),
-        sets: {}
-    };
-}
-
-function renderExerciseSets(exercise) {
-    var container = document.getElementById("exercise-sets");
-    container.innerHTML = "";
-    var setCount = parseInt(exercise.properties["Set"], 10) || 1;
-    var session = getActiveSession(false);
-    var savedSets = session && session.sets[exercise.id] ? session.sets[exercise.id] : [];
+function renderExerciseWeight(exercise) {
+    var weightContainer = document.getElementById("exercise-weight");
+    weightContainer.innerHTML = "";
     var savedWeights = readStorage(getUserStorageKey(STORAGE_KEYS.weights), {});
-    var repsHint = exercise.properties["Repetitioner"] || exercise.properties["Tid"] || "";
-    var repsLabel = exercise.properties["Tid"] ? "Sekunder" : "Repetitioner";
-
-    for (var i = 0; i < setCount; i++) {
-        var savedSet = savedSets[i] || {};
-        var row = document.createElement("div");
-        row.className = "set-row";
-
-        var completeLabel = document.createElement("label");
-        completeLabel.className = "set-complete-label";
-        var complete = document.createElement("input");
-        complete.type = "checkbox";
-        complete.className = "set-complete-input";
-        complete.checked = !!savedSet.completed;
-        complete.setAttribute("aria-label", "Markera set " + (i + 1) + " som klart");
-        completeLabel.appendChild(complete);
-        completeLabel.appendChild(document.createTextNode(" Set " + (i + 1) + " klart"));
-
-        var repsField = createSetInput(repsLabel, repsHint, savedSet.reps || "");
-        var weightField = createSetInput("Vikt (kg)", "till exempel 20", savedSet.weight || savedWeights[exercise.id] || "");
-        row.appendChild(completeLabel);
-        row.appendChild(repsField.wrapper);
-        row.appendChild(weightField.wrapper);
-        container.appendChild(row);
-
-        (function (setNumber, completionInput, repetitionInput, weightInput) {
-            var save = function () {
-                saveExerciseSet(exercise, setNumber, repetitionInput.value, weightInput.value, completionInput.checked);
-            };
-            completionInput.onchange = function () {
-                save();
-                if (completionInput.checked) {
-                    startRestTimer();
-                }
-            };
-            repetitionInput.onchange = save;
-            weightInput.onchange = save;
-        })(i, complete, repsField.input, weightField.input);
-    }
+    var history = readStorage(getUserStorageKey(STORAGE_KEYS.history), []);
+    var exerciseWeight = savedWeights[exercise.id] || getLatestExerciseWeight(history, exercise.id) || "";
+    var weightField = createSetInput("Vikt för övningen (kg)", "till exempel 20", exerciseWeight);
+    weightField.wrapper.className = "set-input-label exercise-weight-field";
+    weightContainer.appendChild(weightField.wrapper);
+    weightField.input.setAttribute("aria-label", "Vikt för " + exercise.name + " i kilogram");
+    weightField.input.onchange = function () {
+        saveExerciseWeight(exercise, weightField.input.value);
+    };
+    document.getElementById("log-exercise-button").onclick = function () {
+        saveExerciseHistory(exercise, weightField.input.value);
+    };
 }
 
 function createSetInput(labelText, placeholder, value) {
@@ -579,7 +528,7 @@ function createSetInput(labelText, placeholder, value) {
     var input = document.createElement("input");
     input.type = "number";
     input.min = "0";
-    input.step = labelText === "Vikt (kg)" ? "0.5" : "1";
+    input.step = labelText.indexOf("Vikt") !== -1 ? "0.5" : "1";
     input.placeholder = placeholder;
     input.value = value;
     input.className = "set-value-input";
@@ -587,96 +536,80 @@ function createSetInput(labelText, placeholder, value) {
     return { wrapper: wrapper, input: input };
 }
 
-function saveExerciseSet(exercise, setIndex, reps, weight, completed) {
-    var session = getActiveSession(true);
-    if (!session.sets[exercise.id]) {
-        session.sets[exercise.id] = [];
+function getHistoryEntryWeight(entry) {
+    if (entry.weight !== undefined && entry.weight !== null) {
+        return entry.weight;
     }
-    session.sets[exercise.id][setIndex] = {
-        setNumber: setIndex + 1,
-        reps: reps,
-        weight: weight,
-        completed: completed
-    };
-    writeStorage(getActiveSessionKey(), session);
-
-    if (weight !== "") {
-        var savedWeights = readStorage(getUserStorageKey(STORAGE_KEYS.weights), {});
-        savedWeights[exercise.id] = weight;
-        writeStorage(getUserStorageKey(STORAGE_KEYS.weights), savedWeights);
-    }
-    updateExerciseHistory(session, exercise);
-}
-
-function updateExerciseHistory(session, exercise) {
-    var history = readStorage(getUserStorageKey(STORAGE_KEYS.history), []);
-    var existingIndex = -1;
-    for (var i = 0; i < history.length; i++) {
-        if (history[i].sessionId === session.id && history[i].exerciseId === exercise.id) {
-            existingIndex = i;
-            break;
-        }
-    }
-    var sets = session.sets[exercise.id] || [];
-    var completedSets = [];
-    for (var j = 0; j < sets.length; j++) {
-        if (sets[j] && sets[j].completed) {
-            completedSets.push(sets[j]);
-        }
-    }
-    if (!completedSets.length) {
-        if (existingIndex !== -1) {
-            history.splice(existingIndex, 1);
-            writeStorage(getUserStorageKey(STORAGE_KEYS.history), history);
-        }
-        return;
-    }
-    var entry = {
-        sessionId: session.id,
-        userId: currentProfileId,
-        programId: session.programId,
-        workoutId: session.workoutId,
-        exerciseId: exercise.id,
-        exerciseCode: exercise.code,
-        exerciseName: exercise.name,
-        date: session.startedAt,
-        sets: completedSets
-    };
-    if (existingIndex === -1) {
-        history.push(entry);
-    } else {
-        history[existingIndex] = entry;
-    }
-    writeStorage(getUserStorageKey(STORAGE_KEYS.history), history);
-}
-
-function finishWorkoutSession() {
-    stopRestTimer();
-    var sessionKey = getActiveSessionKey();
-    var session = readStorage(sessionKey, null);
-    var completedCount = 0;
-    if (session) {
-        for (var exerciseId in session.sets) {
-            if (session.sets.hasOwnProperty(exerciseId)) {
-                for (var i = 0; i < session.sets[exerciseId].length; i++) {
-                    if (session.sets[exerciseId][i] && session.sets[exerciseId][i].completed) {
-                        completedCount++;
-                    }
-                }
+    var bestWeight = "";
+    if (entry.sets) {
+        for (var i = 0; i < entry.sets.length; i++) {
+            if (entry.sets[i].weight !== undefined && (bestWeight === "" || parseFloat(entry.sets[i].weight) > parseFloat(bestWeight))) {
+                bestWeight = entry.sets[i].weight;
             }
         }
     }
-    if (!completedCount) {
-        document.getElementById("status-message").textContent = "Markera minst ett set innan du avslutar passet.";
+    return bestWeight;
+}
+
+function getLatestExerciseWeight(history, exerciseId) {
+    var latestDate = "";
+    var latestWeight = "";
+    for (var i = 0; i < history.length; i++) {
+        if (history[i].exerciseId === exerciseId && history[i].date >= latestDate) {
+            var weight = getHistoryEntryWeight(history[i]);
+            if (weight !== "") {
+                latestDate = history[i].date;
+                latestWeight = weight;
+            }
+        }
+    }
+    return latestWeight;
+}
+
+function saveExerciseWeight(exercise, weight) {
+    var savedWeights = readStorage(getUserStorageKey(STORAGE_KEYS.weights), {});
+    if (weight === "") {
+        delete savedWeights[exercise.id];
+    } else {
+        savedWeights[exercise.id] = weight;
+    }
+    writeStorage(getUserStorageKey(STORAGE_KEYS.weights), savedWeights);
+}
+
+function saveExerciseHistory(exercise, weight) {
+    if (weight === "") {
+        document.getElementById("status-message").textContent = "Ange en vikt innan du sparar övningen i historiken.";
         return;
     }
-    try {
-        window.localStorage.removeItem(sessionKey);
-    } catch (error) {
-        // Completed sets are already stored in the exercise history.
+    saveExerciseWeight(exercise, weight);
+    var history = readStorage(getUserStorageKey(STORAGE_KEYS.history), []);
+    var entry = {
+        id: createId("history"),
+        userId: currentProfileId,
+        programId: currentProgramId,
+        workoutId: currentWorkout,
+        exerciseId: exercise.id,
+        exerciseCode: exercise.code,
+        exerciseName: exercise.name,
+        date: new Date().toISOString(),
+        weight: weight
+    };
+    var existingIndex = -1;
+    for (var i = 0; i < history.length; i++) {
+        if (history[i].exerciseId === exercise.id && history[i].workoutId === currentWorkout && formatHistoryDate(history[i].date) === formatHistoryDate(entry.date)) {
+            existingIndex = i;
+        }
     }
-    document.getElementById("status-message").textContent = "Passet är sparat i din träningshistorik.";
-    showExercise(currentExerciseIndex);
+    if (existingIndex === -1) {
+        history.push(entry);
+    } else {
+        entry.id = history[existingIndex].id;
+        history[existingIndex] = entry;
+    }
+    if (!writeStorage(getUserStorageKey(STORAGE_KEYS.history), history)) {
+        return;
+    }
+    document.getElementById("status-message").textContent = "Vikten har sparats i din träningshistorik.";
 }
 
 function parseRestSeconds(restText) {
@@ -834,16 +767,10 @@ function renderHistoryChart(parent, exercise, entries) {
     var weightedEntries = [];
     var maxWeight = 0;
     for (var i = 0; i < entries.length; i++) {
-        var bestWeight = null;
-        for (var j = 0; j < entries[i].sets.length; j++) {
-            var weight = parseFloat(entries[i].sets[j].weight);
-            if (!isNaN(weight) && (bestWeight === null || weight > bestWeight)) {
-                bestWeight = weight;
-            }
-        }
-        if (bestWeight !== null) {
-            weightedEntries.push({ date: entries[i].date, weight: bestWeight });
-            maxWeight = Math.max(maxWeight, bestWeight);
+        var recordedWeight = parseFloat(getHistoryEntryWeight(entries[i]));
+        if (!isNaN(recordedWeight)) {
+            weightedEntries.push({ date: entries[i].date, weight: recordedWeight });
+            maxWeight = Math.max(maxWeight, recordedWeight);
         }
     }
     var heading = document.createElement("h3");
@@ -903,15 +830,12 @@ function renderHistoryEntries(parent, entries) {
     list.className = "history-entry-list";
     for (var i = entries.length - 1; i >= 0; i--) {
         var item = document.createElement("li");
-        var totalReps = 0;
-        var weights = [];
-        for (var j = 0; j < entries[i].sets.length; j++) {
-            totalReps += parseInt(entries[i].sets[j].reps, 10) || 0;
-            if (entries[i].sets[j].weight !== "") {
-                weights.push(entries[i].sets[j].weight + " kg");
-            }
+        var weight = getHistoryEntryWeight(entries[i]);
+        if (entries[i].sets) {
+            item.textContent = formatHistoryDate(entries[i].date) + " · " + entries[i].sets.length + " set · " + (weight !== "" ? weight + " kg" : "ingen vikt registrerad");
+        } else {
+            item.textContent = formatHistoryDate(entries[i].date) + " · " + (weight !== "" ? weight + " kg" : "ingen vikt registrerad");
         }
-        item.textContent = formatHistoryDate(entries[i].date) + " · " + entries[i].sets.length + " set · " + (totalReps ? totalReps + " reps/sekunder · " : "") + (weights.length ? weights.join(", ") : "ingen vikt registrerad");
         list.appendChild(item);
     }
     parent.appendChild(list);

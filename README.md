@@ -15,9 +15,9 @@ Sidan är byggd med vanlig HTML, CSS och JavaScript utan externa beroenden. Den 
 
 Markdown-filen läses i webbläsaren med `XMLHttpRequest` och innehåller även relativa bildsökvägar för varje övning. Program och övningar får permanenta ID:n från sina stabila program- och övningskoder, så framtida träningshistorik kan hänvisa till en övning även om den flyttas till ett annat pass.
 
-Profiler, programval, aktiva set, vikter och träningshistorik sparas lokalt i webbläsarens `localStorage`. Set och vikter lagras per profil; vikthistoriken följer övningens stabila ID om övningen flyttas mellan pass. Varje profil har ett eget aktivt program; samma program kan väljas av flera profiler. Ett nytt program skapas som en kopia av det valda programmet där övningar kan väljas till eller från. Ingen profilinformation eller träningsdata skickas till servern eller sparas i repositoryt. Profilväljaren är endast en lokal bekvämlighetsfunktion, inte en säker inloggning. Rensa inte webbläsardata om du vill behålla lokala profiler, vikter och historik.
+Profiler, programval, vikter och träningshistorik sparas lokalt i webbläsarens `localStorage`. Vikter och historik lagras per profil; vikthistoriken följer övningens stabila ID om övningen flyttas mellan pass. Varje profil har ett eget aktivt program; samma program kan väljas av flera profiler. Ett nytt program skapas som en kopia av det valda programmet där övningar kan väljas till eller från. Ingen profilinformation eller träningsdata skickas till servern eller sparas i repositoryt. Profilväljaren är endast en lokal bekvämlighetsfunktion, inte en säker inloggning. Rensa inte webbläsardata om du vill behålla lokala profiler, vikter och historik.
 
-Markera ett set som klart för att spara det i historiken. Repetitioner eller sekunder och vikt kan registreras för varje set. Vikttips återanvänder endast samma profils senaste vikt för den övningen. Vilotimern startar automatiskt när ett set markeras klart; den kan också startas manuellt. När programmet anger ett vilointervall startar timern på intervallets lägre värde. Avsluta passet när du är färdig för att rensa de aktiva setmarkeringarna. Knappen **Historik** visar genomförda set och ett diagram över högsta registrerade setvikt per pass. Historiken sparas per profil och beräknas lokalt.
+Ange en vikt per övning och välj **Spara i historiken** för att registrera datum och vikt. Set och repetitioner räknas inte i sidan. Vikttips återanvänder samma profils senast sparade vikt för övningen. Vilotimern startas manuellt. Knappen **Historik** visar övningsloggarna och ett diagram över viktutvecklingen. Historiken sparas per profil och beräknas lokalt.
 
 Övningsbilderna är enkla, självhostade SVG-illustrationer i `images/` och har inga externa bildberoenden.
 
@@ -38,7 +38,7 @@ TV-läge aktiveras med knappen **TV-läge**. Piltangenter flyttar fokus mellan k
 - [x] 1.2 – Flera användare och träningsprogram.
 - [x] 1.3 – Övningsillustrationer.
 - [x] 1.4 – TV-läge och helskärmsvisning.
-- [x] 1.5 – Markera genomförda set.
+- [x] 1.5 – Registrera övningsvikt utan seträknare.
 - [x] 1.6 – Vilotimer.
 - [x] 1.7 – Individuella träningsvikter.
 - [x] 1.8 – Träningshistorik och utvecklingsgrafer.

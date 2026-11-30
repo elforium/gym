@@ -107,21 +107,20 @@ body {
 .detail-section p { margin: 0; font-size: 19px; }
 .exercise-detail-image { display: block; width: 100%; max-height: 340px; margin: 12px 0; border-radius: 10px; background: #e6ebe3; object-fit: contain; }
 .rest-timer,
-.set-tracker,
+.exercise-log,
 .history-panel { margin-top: 18px; padding: 16px; border: 1px solid #465348; border-radius: 9px; background: #28302a; }
 .rest-timer h4,
-.set-tracker h4 { margin: 0 0 8px; color: #a4b49a; font-size: 21px; }
+.exercise-log h4 { margin: 0 0 8px; color: #a4b49a; font-size: 21px; }
 .rest-timer p { display: inline-block; min-width: 190px; margin: 4px 12px 4px 0; color: #c5d5c1; font-size: 20px; font-weight: bold; }
 .rest-timer button,
-.finish-session-button { min-height: 42px; margin: 4px 6px 4px 0; padding: 7px 14px; border: 1px solid #8d9785; border-radius: 7px; background: #343d35; color: #fff; font: inherit; font-weight: bold; cursor: pointer; }
+.log-exercise-button { min-height: 42px; margin: 4px 6px 4px 0; padding: 7px 14px; border: 1px solid #8d9785; border-radius: 7px; background: #343d35; color: #fff; font: inherit; font-weight: bold; cursor: pointer; }
+.log-exercise-button:hover,
+.log-exercise-button:focus { background: #465348; outline: 2px solid #c5d5c1; outline-offset: 2px; }
 .rest-timer button:disabled { opacity: .5; cursor: default; }
 .section-hint { margin: 0 0 12px; color: #c5d5c1; font-size: 15px; }
-.set-row { display: grid; grid-template-columns: minmax(155px, 1fr) minmax(120px, .7fr) minmax(120px, .7fr); align-items: end; gap: 12px; padding: 10px 0; border-top: 1px solid #465348; }
-.set-complete-label { min-height: 42px; display: flex; align-items: center; gap: 8px; font-weight: bold; }
-.set-complete-input { width: 22px; height: 22px; accent-color: #a4b49a; }
+.exercise-weight-field { max-width: 260px; margin: 8px 0 6px; }
 .set-input-label { display: block; color: #c5d5c1; font-size: 14px; }
 .set-value-input { width: 100%; min-height: 40px; margin-top: 3px; padding: 6px 8px; border: 1px solid #8d9785; border-radius: 6px; background: #202522; color: #fff; font-size: 18px; }
-.finish-session-button { margin-top: 14px; }
 .history-panel h2 { margin-top: 0; color: #a4b49a; }
 .history-panel > label { margin-right: 8px; color: #c5d5c1; }
 .history-panel select { min-height: 40px; max-width: 100%; padding: 6px 10px; border: 1px solid #8d9785; border-radius: 6px; background: #202522; color: #f0f0f0; font-size: 16px; }
@@ -192,8 +191,6 @@ body {
     .exercise-meta { margin-top: 5px; font-size: 17px; }
     .detail-title { font-size: 26px; }
     .detail-navigation button { padding: 8px 11px; font-size: 16px; }
-    .set-row { grid-template-columns: 1fr 1fr; gap: 8px; }
-    .set-complete-label { grid-column: 1 / -1; }
     .history-panel { padding: 12px; }
     .chart-value, .chart-date { font-size: 11px; }
 }
