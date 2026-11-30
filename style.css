@@ -1,202 +1,139 @@
+/* Elforium Gym - Version 1.1 */
 
-/* Elforium Gym - Version 1.0 */
+* { box-sizing: border-box; }
 
-/* Global settings */
-
-* {
-    box-sizing: border-box;
-}
+html { min-height: 100%; background: #202522; }
 
 body {
+    min-height: 100vh;
     margin: 0;
-    padding: 0;
-    background-color: #202522;
+    background: #202522;
     color: #f0f0f0;
     font-family: Arial, Helvetica, sans-serif;
     font-size: 18px;
-    line-height: 1.5;
+    line-height: 1.45;
 }
 
-/* Header */
+.site-header { padding: 18px 15px 8px; text-align: center; }
+.site-header h1 { margin: 0; color: #a4b49a; font-size: 34px; letter-spacing: 3px; }
+.site-header p { margin: 2px 0; color: #c5d5c1; font-size: 16px; }
 
-.site-header {
-    padding: 25px 15px 15px;
-    text-align: center;
-}
-
-.site-header h1 {
-    margin: 0;
-    color: #a4b49a;
-    font-size: 40px;
-    letter-spacing: 3px;
-}
-
-.site-header p {
-    margin: 5px 0;
-    color: #b9c3b9;
-    font-size: 20px;
-}
-
-/* Workout navigation */
-
-.workout-navigation {
-    text-align: center;
-    padding: 15px;
-}
-
-.workout-navigation button {
-    background-color: #343d35;
-    color: #ffffff;
+.workout-navigation { display: flex; justify-content: center; gap: 10px; padding: 10px 15px; }
+.workout-navigation button,
+.detail-navigation button,
+.back-button {
+    min-height: 48px;
+    padding: 9px 22px;
     border: 2px solid #8d9785;
     border-radius: 8px;
-    padding: 15px 30px;
-    margin: 5px;
-    min-width: 120px;
-    font-size: 22px;
+    background: #343d35;
+    color: #fff;
+    font-size: 20px;
     font-weight: bold;
     cursor: pointer;
 }
-
 .workout-navigation button:hover,
-.workout-navigation button:focus {
-    background-color: #465348;
-    outline: 2px solid #c5d5c1;
-}
+.workout-navigation button:focus,
+.detail-navigation button:hover,
+.detail-navigation button:focus,
+.back-button:hover,
+.back-button:focus,
+.exercise-card:hover,
+.exercise-card:focus { background: #465348; outline: 2px solid #c5d5c1; outline-offset: 2px; }
+.workout-navigation button.active { background: #a4b49a; color: #202522; }
 
-.workout-navigation button.active {
-    background-color: #a4b49a;
-    color: #202522;
-}
+.main-content { width: 100%; max-width: 1500px; margin: 0 auto; padding: 4px 24px 12px; }
+#workout-header { margin: 0 0 12px; text-align: center; }
+#workout-title { margin: 0; color: #a4b49a; font-size: 27px; }
+#workout-description { margin: 2px 0; color: #c5d5c1; font-size: 16px; }
 
-/* Main content */
-
-.main-content {
-    max-width: 1100px;
-    margin: 0 auto;
-    padding: 15px 25px;
-}
-
-#workout-header {
-    margin-bottom: 20px;
-}
-
-#workout-title {
-    color: #a4b49a;
-    font-size: 30px;
-    margin-bottom: 5px;
-}
-
-#workout-description {
-    color: #b9c3b9;
-}
-
-/* Exercise cards */
-
+.exercise-grid { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 12px; }
 .exercise-card {
-    background-color: #303832;
+    display: flex;
+    min-width: 0;
+    min-height: 148px;
+    flex-direction: column;
+    align-items: flex-start;
+    justify-content: center;
+    padding: 14px 18px;
+    border: 0;
     border-left: 5px solid #8d9785;
     border-radius: 8px;
-    padding: 20px;
-    margin-bottom: 15px;
+    background: #303832;
+    color: #f0f0f0;
+    text-align: left;
+    cursor: pointer;
+}
+.exercise-id { color: #a4b49a; font-size: 16px; font-weight: bold; }
+.exercise-title { margin-top: 2px; font-size: 23px; font-weight: bold; line-height: 1.2; }
+.exercise-meta { display: block; margin-top: 10px; color: #c5d5c1; font-size: 18px; font-weight: bold; }
+
+.exercise-detail { max-width: 850px; margin: 0 auto; }
+.back-button { padding: 8px 16px; font-size: 18px; }
+.detail-title { margin: 20px 0 8px; color: #fff; font-size: 32px; }
+.detail-meta { margin: 0 0 16px; font-size: 22px; }
+.detail-section { padding: 9px 0; border-top: 1px solid #465348; }
+.detail-section h4 { margin: 0 0 3px; color: #a4b49a; font-size: 19px; }
+.detail-section p { margin: 0; font-size: 19px; }
+.detail-navigation { display: flex; align-items: center; justify-content: space-between; gap: 12px; margin-top: 22px; }
+.detail-navigation span { color: #c5d5c1; font-weight: bold; }
+.detail-navigation button:disabled { opacity: .45; cursor: default; }
+#status-message { min-height: 0; margin: 4px 0; color: #c5d5c1; text-align: center; }
+#status-message:empty { display: none; }
+.site-footer { margin-top: 14px; padding: 10px; border-top: 1px solid #343d35; color: #8d9785; font-size: 13px; text-align: center; }
+.site-footer p { margin: 0; }
+[hidden] { display: none !important; }
+
+@media screen and (min-width: 1000px) and (min-height: 700px) {
+    .site-header { padding-top: 10px; }
+    .site-header h1 { font-size: 30px; }
+    .workout-navigation { padding: 6px 15px; }
+    .workout-navigation button { min-height: 42px; padding: 6px 24px; }
+    .main-content { padding-top: 0; }
+    .exercise-grid { gap: 10px; }
+    .exercise-card { min-height: 145px; }
+    .site-footer { margin-top: 8px; padding: 7px; }
 }
 
-.exercise-title {
-    font-size: 24px;
-    color: #ffffff;
-    margin: 0 0 10px;
+@media screen and (max-width: 900px) {
+    .main-content { padding-right: 16px; padding-left: 16px; }
+    .exercise-grid { grid-template-columns: repeat(2, minmax(0, 1fr)); }
 }
 
-.exercise-id {
-    color: #a4b49a;
-    margin-right: 10px;
+@media screen and (max-width: 600px) and (orientation: portrait) {
+    body { font-size: 16px; }
+    .site-header { padding-top: 12px; }
+    .site-header h1 { font-size: 27px; letter-spacing: 2px; }
+    .workout-navigation { gap: 6px; padding: 8px; }
+    .workout-navigation button { min-width: 0; padding: 8px 16px; font-size: 18px; }
+    .main-content { padding: 4px 12px 10px; }
+    #workout-title { font-size: 23px; }
+    .exercise-grid { grid-template-columns: 1fr; gap: 9px; }
+    .exercise-card { min-height: 104px; padding: 12px 15px; }
+    .exercise-title { font-size: 21px; }
+    .exercise-meta { margin-top: 5px; font-size: 17px; }
+    .detail-title { font-size: 26px; }
+    .detail-navigation button { padding: 8px 11px; font-size: 16px; }
 }
 
-.exercise-meta {
-    color: #c5d5c1;
-    font-size: 20px;
-    font-weight: bold;
-    margin-bottom: 10px;
+@media screen and (max-width: 900px) and (orientation: landscape) {
+    .site-header { padding-top: 5px; }
+    .site-header h1 { font-size: 24px; }
+    .site-header p { font-size: 14px; }
+    .workout-navigation { padding: 4px 10px; }
+    .workout-navigation button { min-height: 38px; padding: 4px 18px; font-size: 17px; }
+    .main-content { padding-top: 0; }
+    #workout-title { font-size: 21px; }
+    #workout-description { font-size: 14px; }
+    .exercise-grid { grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 7px; }
+    .exercise-card { min-height: 88px; padding: 8px 10px; }
+    .exercise-id { font-size: 13px; }
+    .exercise-title { font-size: 16px; }
+    .exercise-meta { margin-top: 4px; font-size: 14px; }
+    .site-footer { margin-top: 6px; padding: 5px; }
 }
 
-.exercise-muscles {
-    color: #b9c3b9;
-    font-size: 16px;
-    margin-bottom: 12px;
+@media screen and (max-height: 550px) and (orientation: landscape) {
+    .exercise-card { min-height: 72px; }
+    .site-footer { display: none; }
 }
-
-.exercise-instruction {
-    margin: 8px 0;
-}
-
-.exercise-technique {
-    color: #c5d5c1;
-    font-size: 16px;
-    margin-top: 10px;
-}
-
-.exercise-image {
-    max-width: 100%;
-    max-height: 250px;
-    border-radius: 6px;
-}
-
-/* Status messages */
-
-#status-message {
-    color: #b9c3b9;
-    text-align: center;
-    padding: 10px;
-}
-
-/* Footer */
-
-.site-footer {
-    text-align: center;
-    color: #8d9785;
-    font-size: 13px;
-    padding: 20px;
-    margin-top: 20px;
-    border-top: 1px solid #343d35;
-}
-
-/* Mobile layout */
-
-@media screen and (max-width: 600px) {
-
-    body {
-        font-size: 16px;
-    }
-
-    .site-header h1 {
-        font-size: 28px;
-        letter-spacing: 2px;
-    }
-
-    .workout-navigation button {
-        min-width: 85px;
-        padding: 12px 15px;
-        margin: 3px;
-        font-size: 18px;
-    }
-
-    .main-content {
-        padding: 10px 12px;
-    }
-
-    #workout-title {
-        font-size: 24px;
-    }
-
-    .exercise-card {
-        padding: 15px;
-    }
-
-    .exercise-title {
-        font-size: 21px;
-    }
-
-    .exercise-meta {
-        font-size: 18px;
-    }
-}
-

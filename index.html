@@ -1,64 +1,49 @@
-
 <!DOCTYPE html>
 <html lang="sv">
-
 <head>
     <meta charset="UTF-8">
     <meta name="viewport" content="width=device-width, initial-scale=1.0">
-
+    <meta name="theme-color" content="#202522">
     <title>Elforium Gym</title>
-
     <link rel="stylesheet" href="style.css">
 </head>
-
 <body>
-
-    <!-- Header -->
     <header class="site-header">
         <h1>ELFORIUM GYM</h1>
-        <p>Workout Plan</p>
+        <p>Träna tillsammans, utvecklas var för sig</p>
     </header>
 
-    <!-- Main navigation -->
-    <nav class="workout-navigation">
-        <button id="button-a" onclick="showWorkout('A')">
-            Pass A
-        </button>
-
-        <button id="button-b" onclick="showWorkout('B')">
-            Pass B
-        </button>
-
-        <button id="button-c" onclick="showWorkout('C')">
-            Pass C
-        </button>
+    <nav class="workout-navigation" aria-label="Välj träningspass">
+        <button id="button-a" type="button" onclick="showWorkout('A')">Pass A</button>
+        <button id="button-b" type="button" onclick="showWorkout('B')">Pass B</button>
+        <button id="button-c" type="button" onclick="showWorkout('C')">Pass C</button>
     </nav>
 
-    <!-- Main content -->
     <main class="main-content">
-
-        <section id="workout-header">
+        <section id="workout-header" aria-live="polite">
             <h2 id="workout-title">Träningsprogram</h2>
             <p id="workout-description">Välj ett träningspass.</p>
         </section>
 
-        <!-- Exercises loaded from workout-plan.md -->
-        <section id="exercise-list">
+        <section id="exercise-list" class="exercise-grid" aria-label="Övningar"></section>
+
+        <section id="exercise-detail" class="exercise-detail" aria-live="polite" hidden>
+            <button id="back-button" class="back-button" type="button" onclick="showWorkout(currentWorkout)">← Tillbaka till passet</button>
+            <div id="detail-content"></div>
+            <nav class="detail-navigation" aria-label="Navigera mellan övningar">
+                <button id="previous-button" type="button" onclick="showAdjacentExercise(-1)">← Föregående</button>
+                <span id="detail-position"></span>
+                <button id="next-button" type="button" onclick="showAdjacentExercise(1)">Nästa →</button>
+            </nav>
         </section>
 
-        <!-- Loading and error messages -->
-        <p id="status-message"></p>
-
+        <p id="status-message" role="status" aria-live="polite"></p>
     </main>
 
-    <!-- Footer -->
     <footer class="site-footer">
-        <p>ELFORIUM GYM | Version 1.0</p>
+        <p>ELFORIUM GYM | Version 1.1</p>
     </footer>
 
     <script src="script.js"></script>
-
 </body>
-
 </html>
-
