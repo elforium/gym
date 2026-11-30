@@ -16,10 +16,12 @@
 
 - Prefer simple, dependency-free code and broad compatibility with older browsers.
 - Use stable, permanent IDs for users, workout programs, and exercises. Exercise history must follow the exercise ID if it moves between workouts.
-- Keep future user profiles, program assignments, weights, and history individual. The initial storage target is localStorage; a profile selector is not secure authentication.
+- Keep user profiles, program assignments, weights, and history individual. Profiles and program assignments are stored locally in localStorage; multiple profiles may reference the same program. A profile selector is not secure authentication.
 - Do not put personal information or private workout data in this public repository.
 - Maintain the dark Dusty Green palette: background `#202522`, cards `#303832`, accent `#8d9785`, headings `#a4b49a`, secondary text `#c5d5c1`, body text `#f0f0f0`.
 - Keep the interface readable on desktop, mobile, tablet, and TV.
+- Keep exercise image paths and exercise instructions in workout-plan.md; store self-hosted exercise illustrations in images/.
+- TV mode should support large readable exercise cards and keyboard navigation. Fullscreen must gracefully fall back when the browser does not support its API.
 - Update README.md and the development plan when functionality changes.
 
 ## Git and verification

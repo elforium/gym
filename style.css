@@ -1,4 +1,4 @@
-/* Elforium Gym - Version 1.1 */
+/* Elforium Gym - Version 1.4 */
 
 * { box-sizing: border-box; }
 
@@ -17,6 +17,34 @@ body {
 .site-header { padding: 18px 15px 8px; text-align: center; }
 .site-header h1 { margin: 0; color: #a4b49a; font-size: 34px; letter-spacing: 3px; }
 .site-header p { margin: 2px 0; color: #c5d5c1; font-size: 16px; }
+
+.profile-toolbar { display: flex; flex-wrap: wrap; align-items: center; justify-content: center; gap: 8px; padding: 5px 15px 10px; color: #c5d5c1; font-size: 15px; }
+.profile-toolbar select,
+.profile-toolbar button,
+.display-controls button,
+.program-editor input[type="text"] { min-height: 38px; padding: 6px 12px; border: 1px solid #8d9785; border-radius: 6px; background: #303832; color: #f0f0f0; font: inherit; }
+.profile-toolbar button,
+.display-controls button { cursor: pointer; }
+.profile-toolbar button:hover,
+.profile-toolbar button:focus,
+.display-controls button:hover,
+.display-controls button:focus { background: #465348; outline: 2px solid #c5d5c1; }
+
+.program-editor,
+.profile-editor { position: fixed; z-index: 20; top: 0; right: 0; bottom: 0; left: 0; overflow-y: auto; padding: 24px; background: rgba(15, 19, 16, .88); }
+.program-editor-panel { width: 100%; max-width: 760px; margin: 4vh auto; padding: 24px; border: 1px solid #8d9785; border-radius: 12px; background: #202522; box-shadow: 0 12px 40px rgba(0, 0, 0, .5); }
+.program-editor-panel h2 { margin-top: 0; color: #a4b49a; }
+.program-editor-panel p { color: #c5d5c1; }
+.program-editor input[type="text"] { width: 100%; margin-top: 5px; }
+.program-exercise-options fieldset { margin: 12px 0; border: 1px solid #465348; border-radius: 8px; }
+.program-exercise-options legend { padding: 0 6px; color: #a4b49a; font-weight: bold; }
+.program-exercise-option { display: block; min-height: 38px; padding: 6px; }
+.program-exercise-option input { width: 18px; height: 18px; vertical-align: middle; }
+.program-editor-actions { display: flex; justify-content: flex-end; gap: 10px; margin-top: 16px; }
+.program-editor-actions button { min-height: 44px; padding: 8px 18px; border: 2px solid #8d9785; border-radius: 7px; background: #343d35; color: #fff; font-size: 17px; font-weight: bold; }
+
+.display-controls { display: flex; justify-content: flex-end; gap: 8px; margin-bottom: 5px; }
+.display-controls button { min-height: 36px; padding: 5px 12px; font-size: 15px; }
 
 .workout-navigation { display: flex; justify-content: center; gap: 10px; padding: 10px 15px; }
 .workout-navigation button,
@@ -64,6 +92,8 @@ body {
     text-align: left;
     cursor: pointer;
 }
+.exercise-thumbnail { width: 100%; height: 72px; margin-bottom: 7px; border-radius: 5px; background: #e6ebe3; object-fit: cover; }
+.exercise-card-content { display: flex; min-width: 0; width: 100%; flex-direction: column; }
 .exercise-id { color: #a4b49a; font-size: 16px; font-weight: bold; }
 .exercise-title { margin-top: 2px; font-size: 23px; font-weight: bold; line-height: 1.2; }
 .exercise-meta { display: block; margin-top: 10px; color: #c5d5c1; font-size: 18px; font-weight: bold; }
@@ -75,6 +105,7 @@ body {
 .detail-section { padding: 9px 0; border-top: 1px solid #465348; }
 .detail-section h4 { margin: 0 0 3px; color: #a4b49a; font-size: 19px; }
 .detail-section p { margin: 0; font-size: 19px; }
+.exercise-detail-image { display: block; width: 100%; max-height: 340px; margin: 12px 0; border-radius: 10px; background: #e6ebe3; object-fit: contain; }
 .detail-navigation { display: flex; align-items: center; justify-content: space-between; gap: 12px; margin-top: 22px; }
 .detail-navigation span { color: #c5d5c1; font-weight: bold; }
 .detail-navigation button:disabled { opacity: .45; cursor: default; }
@@ -83,6 +114,22 @@ body {
 .site-footer { margin-top: 14px; padding: 10px; border-top: 1px solid #343d35; color: #8d9785; font-size: 13px; text-align: center; }
 .site-footer p { margin: 0; }
 [hidden] { display: none !important; }
+
+.tv-mode .site-header { padding: 5px 10px; }
+.tv-mode .site-header h1 { font-size: 26px; }
+.tv-mode .site-header p { display: none; }
+.tv-mode .profile-toolbar,
+.tv-mode .display-controls { display: none; }
+.tv-mode .workout-navigation { padding: 4px 10px; }
+.tv-mode .workout-navigation button { min-height: 44px; padding: 5px 24px; font-size: 20px; }
+.tv-mode .main-content { padding-top: 0; }
+.tv-mode .exercise-grid { gap: 10px; }
+.tv-mode .exercise-card { min-height: 145px; padding: 10px 13px; }
+.tv-mode .exercise-thumbnail { height: 76px; }
+.tv-mode .exercise-title { font-size: 21px; }
+.tv-mode .exercise-meta { margin-top: 4px; font-size: 16px; }
+.tv-mode .site-footer { margin-top: 6px; padding: 5px; }
+.tv-mode #workout-title { font-size: 24px; }
 
 @media screen and (min-width: 1000px) and (min-height: 700px) {
     .site-header { padding-top: 10px; }
@@ -110,6 +157,9 @@ body {
     #workout-title { font-size: 23px; }
     .exercise-grid { grid-template-columns: 1fr; gap: 9px; }
     .exercise-card { min-height: 104px; padding: 12px 15px; }
+    .exercise-thumbnail { width: 76px; height: 76px; margin: 0 12px 0 0; flex: 0 0 76px; }
+    .exercise-card { flex-direction: row; align-items: center; justify-content: flex-start; }
+    .exercise-card-content { width: auto; }
     .exercise-title { font-size: 21px; }
     .exercise-meta { margin-top: 5px; font-size: 17px; }
     .detail-title { font-size: 26px; }
@@ -127,10 +177,20 @@ body {
     #workout-description { font-size: 14px; }
     .exercise-grid { grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 7px; }
     .exercise-card { min-height: 88px; padding: 8px 10px; }
+    .exercise-thumbnail { height: 45px; margin-bottom: 4px; }
     .exercise-id { font-size: 13px; }
     .exercise-title { font-size: 16px; }
     .exercise-meta { margin-top: 4px; font-size: 14px; }
     .site-footer { margin-top: 6px; padding: 5px; }
+    .tv-mode .site-header { padding: 2px 8px; }
+    .tv-mode .site-header h1 { font-size: 20px; }
+    .tv-mode .workout-navigation button { min-height: 34px; padding: 3px 14px; font-size: 16px; }
+    .tv-mode .exercise-grid { gap: 6px; }
+    .tv-mode .exercise-card { min-height: 78px; padding: 5px 7px; }
+    .tv-mode .exercise-thumbnail { height: 40px; margin-bottom: 2px; }
+    .tv-mode .exercise-id { font-size: 12px; }
+    .tv-mode .exercise-title { font-size: 14px; }
+    .tv-mode .exercise-meta { font-size: 12px; }
 }
 
 @media screen and (max-height: 550px) and (orientation: landscape) {

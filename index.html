@@ -13,6 +13,41 @@
         <p>Träna tillsammans, utvecklas var för sig</p>
     </header>
 
+    <section class="profile-toolbar" aria-label="Användare och träningsprogram">
+        <label for="profile-select">Tränar</label>
+        <select id="profile-select" aria-label="Välj användare"></select>
+        <button id="add-profile-button" type="button">Lägg till användare</button>
+        <label for="program-select">Program</label>
+        <select id="program-select" aria-label="Välj träningsprogram"></select>
+        <button id="create-program-button" type="button">Skapa program</button>
+    </section>
+
+    <section id="profile-editor" class="profile-editor" aria-labelledby="profile-editor-title" hidden>
+        <div class="program-editor-panel">
+            <h2 id="profile-editor-title">Lägg till användare</h2>
+            <label for="profile-name">Namn</label>
+            <input id="profile-name" type="text" maxlength="40" autocomplete="off">
+            <div class="program-editor-actions">
+                <button id="cancel-profile-button" type="button">Avbryt</button>
+                <button id="save-profile-button" type="button">Spara användare</button>
+            </div>
+        </div>
+    </section>
+
+    <section id="program-editor" class="program-editor" aria-labelledby="program-editor-title" hidden>
+        <div class="program-editor-panel">
+            <h2 id="program-editor-title">Skapa träningsprogram</h2>
+            <label for="program-name">Programnamn</label>
+            <input id="program-name" type="text" maxlength="60" value="Mitt träningsprogram">
+            <p>Välj övningarna som ska ingå. Du kan dela programmet genom att välja det för en annan användare.</p>
+            <div id="program-exercise-options" class="program-exercise-options"></div>
+            <div class="program-editor-actions">
+                <button id="cancel-program-button" type="button">Avbryt</button>
+                <button id="save-program-button" type="button">Spara program</button>
+            </div>
+        </div>
+    </section>
+
     <nav class="workout-navigation" aria-label="Välj träningspass">
         <button id="button-a" type="button" onclick="showWorkout('A')">Pass A</button>
         <button id="button-b" type="button" onclick="showWorkout('B')">Pass B</button>
@@ -20,6 +55,10 @@
     </nav>
 
     <main class="main-content">
+        <div class="display-controls">
+            <button id="tv-mode-button" type="button" aria-pressed="false">TV-läge</button>
+            <button id="fullscreen-button" type="button">Helskärm</button>
+        </div>
         <section id="workout-header" aria-live="polite">
             <h2 id="workout-title">Träningsprogram</h2>
             <p id="workout-description">Välj ett träningspass.</p>
@@ -41,7 +80,7 @@
     </main>
 
     <footer class="site-footer">
-        <p>ELFORIUM GYM | Version 1.1</p>
+        <p>ELFORIUM GYM | Version 1.4</p>
     </footer>
 
     <script src="script.js"></script>

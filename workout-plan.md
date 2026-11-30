@@ -18,6 +18,7 @@ Version: 1.0
 ## Pass A – Knäböj och bröst
 
 ### A1 – Knäböj med skivstång
+- Bild: images/exercise-a1.svg
 - Set: 3
 - Repetitioner: 6–10
 - Vila: 120–180 sek
@@ -26,6 +27,7 @@ Version: 1.0
 - Teknik: Håll hälarna i golvet och låt knäna följa tårnas riktning. Använd säkerhetsarmarna.
 
 ### A2 – Bänkpress
+- Bild: images/exercise-a2.svg
 - Set: 3
 - Repetitioner: 6–10
 - Vila: 120–180 sek
@@ -34,6 +36,7 @@ Version: 1.0
 - Teknik: Håll skulderbladen stabila och fötterna i golvet. Använd säkerhetsarmarna.
 
 ### A3 – Hantelrodd
+- Bild: images/exercise-a3.svg
 - Set: 3
 - Repetitioner: 8–12 per arm
 - Vila: 90–120 sek
@@ -42,6 +45,7 @@ Version: 1.0
 - Teknik: Håll ryggen stabil och undvik rotation.
 
 ### A4 – Sittande sidolyft
+- Bild: images/exercise-a4.svg
 - Set: 2
 - Repetitioner: 12–15
 - Vila: 60–90 sek
@@ -50,6 +54,7 @@ Version: 1.0
 - Teknik: Använd lätta vikter och undvik att gunga.
 
 ### A5 – Plankan
+- Bild: images/exercise-a5.svg
 - Set: 2
 - Tid: 30–60 sek
 - Vila: 60 sek
@@ -58,6 +63,7 @@ Version: 1.0
 - Teknik: Spänn mage och säte. Undvik att svanka.
 
 ### A6 – Stående tåhävningar
+- Bild: images/exercise-a6.svg
 - Set: 3
 - Repetitioner: 12
 - Vila: 60–90 sek
@@ -68,6 +74,7 @@ Version: 1.0
 ## Pass B – Rygg och baksida ben
 
 ### B1 – Rumänska marklyft
+- Bild: images/exercise-b1.svg
 - Set: 3
 - Repetitioner: 8–10
 - Vila: 120–180 sek
@@ -76,6 +83,7 @@ Version: 1.0
 - Teknik: Håll ryggen neutral och anpassa rörelsedjupet.
 
 ### B2 – Bröststödd hantelrodd
+- Bild: images/exercise-b2.svg
 - Set: 3
 - Repetitioner: 8–12
 - Vila: 90–120 sek
@@ -84,6 +92,7 @@ Version: 1.0
 - Teknik: Behåll bröstet mot bänken och undvik ryck.
 
 ### B3 – Lutande hantelpress
+- Bild: images/exercise-b3.svg
 - Set: 3
 - Repetitioner: 8–12
 - Vila: 90–120 sek
@@ -92,6 +101,7 @@ Version: 1.0
 - Teknik: Håll skulderbladen stabila.
 
 ### B4 – Bakåtutfall
+- Bild: images/exercise-b4.svg
 - Set: 2
 - Repetitioner: 8–10 per ben
 - Vila: 90 sek
@@ -100,6 +110,7 @@ Version: 1.0
 - Teknik: Håll främre knät stabilt. Börja utan vikter vid behov.
 
 ### B5 – Bicepscurl
+- Bild: images/exercise-b5.svg
 - Set: 2
 - Repetitioner: 10–12
 - Vila: 60–90 sek
@@ -108,6 +119,7 @@ Version: 1.0
 - Teknik: Håll armbågarna nära kroppen och undvik att gunga.
 
 ### B6 – Sittande tåhävningar
+- Bild: images/exercise-b6.svg
 - Set: 3
 - Repetitioner: 12
 - Vila: 60–90 sek
@@ -118,6 +130,7 @@ Version: 1.0
 ## Pass C – Blandad helkropp
 
 ### C1 – Goblet squat
+- Bild: images/exercise-c1.svg
 - Set: 3
 - Repetitioner: 10–12
 - Vila: 90–120 sek
@@ -126,6 +139,7 @@ Version: 1.0
 - Teknik: Håll bröstet uppe och hälarna i golvet.
 
 ### C2 – Hantelpress på plan bänk
+- Bild: images/exercise-c2.svg
 - Set: 3
 - Repetitioner: 8–12
 - Vila: 120 sek
@@ -134,6 +148,7 @@ Version: 1.0
 - Teknik: Håll skulderbladen stabila och sänk kontrollerat.
 
 ### C3 – Skivstångsrodd
+- Bild: images/exercise-c3.svg
 - Set: 3
 - Repetitioner: 8–12
 - Vila: 90–120 sek
@@ -142,6 +157,7 @@ Version: 1.0
 - Teknik: Håll ryggen neutral och överkroppen stilla.
 
 ### C4 – Hip thrust
+- Bild: images/exercise-c4.svg
 - Set: 2
 - Repetitioner: 10–12
 - Vila: 90–120 sek
@@ -150,6 +166,7 @@ Version: 1.0
 - Teknik: Spänn sätet utan att översträcka ländryggen. Säkra bänken mot glidning.
 
 ### C5 – Liggande tricepsextension
+- Bild: images/exercise-c5.svg
 - Set: 2
 - Repetitioner: 10–15
 - Vila: 60–90 sek
@@ -158,6 +175,7 @@ Version: 1.0
 - Teknik: Håll överarmarna relativt stilla och använd kontrollerad belastning.
 
 ### C6 – Enbens tåhävningar
+- Bild: images/exercise-c6.svg
 - Set: 3
 - Repetitioner: 8–12 per ben
 - Vila: 60–90 sek
