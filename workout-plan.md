@@ -68,8 +68,9 @@ Version: 1.0
 ### A5 – Plankan
 - Bild: images/exercise-sheet-a4-a6.png
 - Bildposition: 50% center
-- Startvikt: 0
-- Viktsteg: 1
+- Loggtyp: seconds
+- Starttid: 30
+- Tidssteg: 5
 - Set: 2
 - Tid: 30–60 sek
 - Vila: 60 sek
@@ -236,6 +237,16 @@ Version: 1.0
 - Muskelgrupp: Vader
 - Instruktion: Stå på ett ben med stöd för balansen. Lyft hälen och sänk långsamt.
 - Teknik: Eftersträva samma rörelsehöjd på båda benen. Anpassa belastningen efter förmåga.
+
+## Pass Cardio – Löpband
+
+### Cardio1 – Gång på löpband
+- Bild: images/cardio-treadmill.svg
+- Bildposition: 50% center
+- Loggtyp: cardio
+- Muskelgrupp: Kondition
+- Instruktion: Gå i ett tempo som känns lagom. Öka lutning eller hastighet gradvis om du vill.
+- Teknik: Börja lugnt, håll blicken framåt och använd handtagen när du kliver på och av.
 
 ## Allmänna riktlinjer
 

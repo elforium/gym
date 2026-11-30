@@ -18,6 +18,9 @@ var globalTimerStatus = "Redo";
 var selectedHistoryExerciseId = "";
 
 var GLOBAL_TIMER_LIMIT_SECONDS = 180;
+var WORKOUT_CODES = ["A", "B", "C", "Cardio"];
+var CARDIO_WEEKDAYS = ["Mån", "Tis", "Ons", "Tor", "Fre", "Lör", "Sön"];
+var CARDIO_WEEKDAY_NAMES = ["måndag", "tisdag", "onsdag", "torsdag", "fredag", "lördag", "söndag"];
 
 var STORAGE_KEYS = {
     users: "elforium-gym-users",
@@ -26,8 +29,10 @@ var STORAGE_KEYS = {
     displayMode: "elforium-gym-display-mode",
     workout: "elforium-gym-active-workout",
     completions: "elforium-gym-workout-completions",
+    cardioDays: "elforium-gym-cardio-days",
     history: "elforium-gym-training-history",
-    weights: "elforium-gym-exercise-weights"
+    weights: "elforium-gym-exercise-weights",
+    durations: "elforium-gym-exercise-durations"
 };
 
 function readStorage(key, fallback) {
@@ -96,7 +101,7 @@ function parseWorkoutPlan(markdown) {
 
     for (var i = 0; i < lines.length; i++) {
         var line = lines[i].trim();
-        var workoutMatch = line.match(/^## Pass ([ABC])\s*[–-]\s*(.+)$/);
+        var workoutMatch = line.match(/^## Pass (A|B|C|Cardio)\s*[–-]\s*(.+)$/);
 
         if (workoutMatch) {
             workout = {
@@ -116,7 +121,7 @@ function parseWorkoutPlan(markdown) {
             continue;
         }
 
-        var exerciseMatch = line.match(/^### ([ABC])(\d+)\s*[–-]\s*(.+)$/);
+        var exerciseMatch = line.match(/^### (A|B|C|Cardio)(\d+)\s*[–-]\s*(.+)$/);
         if (exerciseMatch && workout) {
             exercise = {
                 id: "elforium-exercise-" + exerciseMatch[1].toLowerCase() + exerciseMatch[2],
@@ -195,6 +200,7 @@ function initializeProfiles() {
         }(completionCodes[i]));
     }
     document.addEventListener("keydown", handleKeyboardNavigation);
+    window.addEventListener("focus", renderCardioWeekTracker);
     renderGlobalTimer();
     renderWorkoutCompletionControls();
     renderManagementControls();
@@ -241,6 +247,7 @@ function selectProfile(profileId, resetWorkout) {
     renderProgramSelect();
     updateActiveContext();
     renderWorkoutCompletionControls();
+    renderCardioWeekTracker();
     if (resetWorkout) {
         showWorkout(currentWorkout);
     }
@@ -321,7 +328,7 @@ function renderManagementControls() {
     document.getElementById("delete-profile-button").disabled = profiles.length <= 1;
     document.getElementById("delete-profile-note").textContent = profiles.length <= 1
         ? "Minst en användare måste finnas kvar."
-        : "Vikter, historik och passmarkeringar raderas också.";
+        : "Vikter, planktider, historik och passmarkeringar raderas också.";
 
     var programSelect = document.getElementById("delete-program-select");
     var previousProgramId = programSelect.value || currentProgramId;
@@ -440,7 +447,7 @@ function deleteProfile() {
         return;
     }
     var program = findProgram(profile.programId);
-    var confirmation = "Ta bort användaren \"" + profile.name + "\"?\n\nAnvändarens vikter, träningshistorik och passmarkeringar raderas också.";
+    var confirmation = "Ta bort användaren \"" + profile.name + "\"?\n\nAnvändarens vikter, planktider, träningshistorik och passmarkeringar, även Cardio-veckan, raderas också.";
     if (program) {
         confirmation += "\n\nProgrammet \"" + program.name + "\" finns kvar.";
     }
@@ -476,7 +483,9 @@ function removeProfileStorage(profileId) {
         STORAGE_KEYS.weights + "-" + profileId,
         STORAGE_KEYS.history + "-" + profileId,
         STORAGE_KEYS.workout + "-" + profileId,
-        STORAGE_KEYS.completions + "-" + profileId
+        STORAGE_KEYS.completions + "-" + profileId,
+        STORAGE_KEYS.cardioDays + "-" + profileId,
+        STORAGE_KEYS.durations + "-" + profileId
     ];
     try {
         for (var i = 0; i < keys.length; i++) {
@@ -595,7 +604,7 @@ function assignProgram() {
     updateActiveContext();
     renderManagementControls();
     renderWorkoutCompletionControls();
-    showWorkout("A");
+    showWorkout(getProfileStartingWorkout());
 }
 
 function openProgramEditor() {
@@ -640,7 +649,13 @@ function saveProgram() {
         return;
     }
     var selectedIds = document.querySelectorAll("#program-exercise-options input:checked");
-    var workoutExercises = { A: [], B: [], C: [] };
+    var workoutExercises = {};
+    for (var code in workouts) {
+        if (workouts.hasOwnProperty(code)) {
+            workoutExercises[code] = [];
+        }
+    }
+    var hasSelectedExercise = false;
     for (var i = 0; i < selectedIds.length; i++) {
         var id = selectedIds[i].value;
         for (var code in workouts) {
@@ -650,11 +665,12 @@ function saveProgram() {
             for (var j = 0; j < workouts[code].exercises.length; j++) {
                 if (workouts[code].exercises[j].id === id) {
                     workoutExercises[code].push(id);
+                    hasSelectedExercise = true;
                 }
             }
         }
     }
-    if (!workoutExercises.A.length && !workoutExercises.B.length && !workoutExercises.C.length) {
+    if (!hasSelectedExercise) {
         document.getElementById("status-message").textContent = "Välj minst en övning till programmet.";
         return;
     }
@@ -675,12 +691,15 @@ function saveProgram() {
     updateActiveContext();
     renderManagementControls();
     renderWorkoutCompletionControls();
-    showWorkout("A");
+    showWorkout(getProfileStartingWorkout());
 }
 
 function getVisibleExercises(workout) {
     var program = findProgram(currentProgramId);
     if (!program || !program.workoutExercises) {
+        return workout.exercises;
+    }
+    if (workout.code === "Cardio" && !program.workoutExercises.hasOwnProperty("Cardio")) {
         return workout.exercises;
     }
     var ids = program.workoutExercises[workout.code] || [];
@@ -711,10 +730,84 @@ function getLocalDateKey() {
     return date.getFullYear() + "-" + (month < 10 ? "0" : "") + month + "-" + (day < 10 ? "0" : "") + day;
 }
 
+function getLocalWeekStartKey() {
+    var date = new Date();
+    var monday = new Date(date.getFullYear(), date.getMonth(), date.getDate());
+    monday.setDate(monday.getDate() - ((monday.getDay() + 6) % 7));
+    var month = monday.getMonth() + 1;
+    var day = monday.getDate();
+    return monday.getFullYear() + "-" + (month < 10 ? "0" : "") + month + "-" + (day < 10 ? "0" : "") + day;
+}
+
+function getCardioWeekState() {
+    var weekStart = getLocalWeekStartKey();
+    var saved = readStorage(getUserStorageKey(STORAGE_KEYS.cardioDays), null);
+    if (!saved || saved.weekStart !== weekStart || !saved.days) {
+        return { weekStart: weekStart, days: {} };
+    }
+    return saved;
+}
+
+function renderCardioWeekTracker() {
+    var tracker = document.getElementById("cardio-week-tracker");
+    if (!tracker) {
+        return;
+    }
+    var historyPanel = document.getElementById("history-panel");
+    tracker.hidden = currentWorkout !== "Cardio" || (historyPanel && !historyPanel.hidden);
+    if (tracker.hidden) {
+        return;
+    }
+
+    var state = getCardioWeekState();
+    tracker.setAttribute("data-week-start", state.weekStart);
+    var weekdays = document.getElementById("cardio-weekdays");
+    weekdays.innerHTML = "";
+    for (var i = 0; i < CARDIO_WEEKDAYS.length; i++) {
+        (function (weekdayIndex) {
+            var label = document.createElement("label");
+            label.className = "cardio-weekday";
+            var checkbox = document.createElement("input");
+            checkbox.id = "cardio-weekday-" + weekdayIndex;
+            checkbox.type = "checkbox";
+            checkbox.checked = !!state.days[weekdayIndex];
+            checkbox.setAttribute("aria-label", "Markera " + CARDIO_WEEKDAY_NAMES[weekdayIndex] + " som genomförd Cardio");
+            checkbox.onchange = function () {
+                setCardioWeekdayCompleted(weekdayIndex, this.checked);
+            };
+            label.appendChild(checkbox);
+            label.appendChild(document.createTextNode(CARDIO_WEEKDAYS[weekdayIndex]));
+            weekdays.appendChild(label);
+        }(i));
+    }
+}
+
+function setCardioWeekdayCompleted(weekdayIndex, isComplete) {
+    var state = getCardioWeekState();
+    if (isComplete) {
+        state.days[weekdayIndex] = true;
+    } else {
+        delete state.days[weekdayIndex];
+    }
+    if (!writeStorage(getUserStorageKey(STORAGE_KEYS.cardioDays), state)) {
+        renderCardioWeekTracker();
+        return;
+    }
+    var tracker = document.getElementById("cardio-week-tracker");
+    if (tracker && tracker.getAttribute("data-week-start") !== state.weekStart) {
+        renderCardioWeekTracker();
+        return;
+    }
+    var checkbox = document.getElementById("cardio-weekday-" + weekdayIndex);
+    if (checkbox) {
+        checkbox.checked = isComplete;
+    }
+}
+
 function getProfileStartingWorkout() {
     var availableCodes = getAvailableWorkoutCodes();
     if (!availableCodes.length) {
-        return "A";
+        return workouts.Cardio && getVisibleExercises(workouts.Cardio).length ? "Cardio" : "A";
     }
     var completionKey = getUserStorageKey(STORAGE_KEYS.completions);
     var completions = readStorage(completionKey, {}) || {};
@@ -744,8 +837,9 @@ function getProfileStartingWorkout() {
     }
 
     var savedWorkout = readTextStorage(getUserStorageKey(STORAGE_KEYS.workout), "A");
+    var savedCardioIsAvailable = savedWorkout === "Cardio" && workouts.Cardio && getVisibleExercises(workouts.Cardio).length > 0;
     if (completedToday) {
-        return availableCodes.indexOf(savedWorkout) !== -1 ? savedWorkout : availableCodes[0];
+        return savedCardioIsAvailable || availableCodes.indexOf(savedWorkout) !== -1 ? savedWorkout : availableCodes[0];
     }
 
     var latestEarlierDate = "";
@@ -760,12 +854,13 @@ function getProfileStartingWorkout() {
     if (latestEarlierIndex !== -1) {
         return availableCodes[(latestEarlierIndex + 1) % availableCodes.length];
     }
-    return availableCodes.indexOf(savedWorkout) !== -1 ? savedWorkout : availableCodes[0];
+    return savedCardioIsAvailable || availableCodes.indexOf(savedWorkout) !== -1 ? savedWorkout : availableCodes[0];
 }
 
 function renderWorkoutCompletionControls() {
     var codes = ["A", "B", "C"];
     var completions = readStorage(getUserStorageKey(STORAGE_KEYS.completions), {}) || {};
+    document.getElementById("workout-completion-toolbar").hidden = currentWorkout === "Cardio";
     for (var i = 0; i < codes.length; i++) {
         var code = codes[i];
         var workout = workouts[code];
@@ -814,6 +909,8 @@ function showWorkout(workoutId) {
     document.getElementById("exercise-list").hidden = false;
     document.getElementById("exercise-detail").hidden = true;
     document.getElementById("history-panel").hidden = true;
+    renderWorkoutCompletionControls();
+    renderCardioWeekTracker();
     document.getElementById("history-toggle-button").setAttribute("aria-pressed", "false");
     document.getElementById("history-toggle-button").textContent = "Historik";
     updateNavigation(workoutId);
@@ -827,15 +924,15 @@ function showWorkout(workoutId) {
 }
 
 function updateWorkoutButtons() {
-    var codes = ["A", "B", "C"];
+    var codes = WORKOUT_CODES;
     for (var i = 0; i < codes.length; i++) {
         var button = document.getElementById("button-" + codes[i].toLowerCase());
-        button.hidden = !getVisibleExercises(workouts[codes[i]]).length;
+        button.hidden = !workouts[codes[i]] || !getVisibleExercises(workouts[codes[i]]).length;
     }
 }
 
 function updateNavigation(workoutId) {
-    var codes = ["A", "B", "C"];
+    var codes = WORKOUT_CODES;
     for (var i = 0; i < codes.length; i++) {
         var button = document.getElementById("button-" + codes[i].toLowerCase());
         var isActive = codes[i] === workoutId;
@@ -846,10 +943,16 @@ function updateNavigation(workoutId) {
 
 function createExerciseCard(exercise, index) {
     var properties = exercise.properties;
+    var isCardio = properties["Loggtyp"] === "cardio";
+    var isTimed = properties["Loggtyp"] === "seconds";
     var card = document.createElement("button");
     card.type = "button";
     card.className = "exercise-card";
-    card.setAttribute("aria-label", exercise.name + ", " + getExerciseWeight(exercise) + " kilogram, " + exercise.code + ", öppna instruktioner");
+    card.setAttribute("aria-label", isCardio
+        ? exercise.name + ", distans och tid, " + exercise.code + ", öppna registrering"
+        : (isTimed
+            ? exercise.name + ", " + getExerciseDuration(exercise) + " sekunder, " + exercise.code + ", öppna registrering"
+            : exercise.name + ", " + getExerciseWeight(exercise) + " kilogram, " + exercise.code + ", öppna instruktioner"));
     card.onclick = function () { showExercise(index); };
 
     if (properties["Bild"]) {
@@ -863,11 +966,20 @@ function createExerciseCard(exercise, index) {
     content.appendChild(id);
     var title = document.createElement("span");
     title.className = "exercise-title";
-    title.textContent = exercise.name + " (" + getExerciseWeight(exercise) + " kg)";
+    title.textContent = isCardio ? exercise.name : (isTimed
+        ? exercise.name + " (" + getExerciseDuration(exercise) + " sek)"
+        : exercise.name + " (" + getExerciseWeight(exercise) + " kg)");
     card.setAttribute("data-exercise-id", exercise.id);
     content.appendChild(title);
-    var repetitions = properties["Repetitioner"] || properties["Tid"] || "";
-    appendText(content, "exercise-meta", (properties["Set"] || "") + " set × " + repetitions);
+    if (isCardio) {
+        var latestCardioEntry = getLatestCardioEntry(readStorage(getUserStorageKey(STORAGE_KEYS.history), []), exercise.id);
+        appendText(content, "exercise-meta", latestCardioEntry
+            ? "Senast: " + formatDistanceKm(latestCardioEntry.distanceKm) + " km · " + latestCardioEntry.duration
+            : "Distans och tid registreras här");
+    } else {
+        var repetitions = properties["Repetitioner"] || properties["Tid"] || "";
+        appendText(content, "exercise-meta", (properties["Set"] || "") + " set × " + repetitions);
+    }
     card.appendChild(content);
     return card;
 }
@@ -885,6 +997,8 @@ function showExercise(index) {
     currentExerciseIndex = index;
     var exercise = visibleExercises[index];
     var properties = exercise.properties;
+    var isCardio = properties["Loggtyp"] === "cardio";
+    var isTimed = properties["Loggtyp"] === "seconds";
     var detail = document.getElementById("detail-content");
     detail.innerHTML = "";
 
@@ -892,12 +1006,16 @@ function showExercise(index) {
     if (properties["Bild"]) {
         detail.appendChild(createExerciseImage(exercise, "exercise-detail-image", "Illustration av " + exercise.name));
     }
-    var repetitions = properties["Repetitioner"] || properties["Tid"] || "";
-    appendText(detail, "exercise-meta detail-meta", (properties["Set"] || "") + " set × " + repetitions);
+    if (!isCardio) {
+        var repetitions = properties["Repetitioner"] || properties["Tid"] || "";
+        appendText(detail, "exercise-meta detail-meta", (properties["Set"] || "") + " set × " + repetitions);
+    }
     appendDetailField(detail, "Muskelgrupper", properties["Muskelgrupp"]);
     appendDetailField(detail, "Vilotid", properties["Vila"]);
     appendDetailField(detail, "Instruktion", properties["Instruktion"]);
     appendDetailField(detail, "Tekniktips", properties["Teknik"]);
+    document.getElementById("exercise-log-title").textContent = isCardio ? "Distans och tid" : (isTimed ? "Tid" : "Vikt");
+    document.getElementById("log-exercise-button").textContent = isCardio ? "Spara Cardio i historiken" : (isTimed ? "Spara tid i historiken" : "Spara vikt i historiken");
     renderExerciseWeight(exercise);
 
     document.getElementById("workout-title").textContent = "Pass " + workout.code + " – " + workout.title;
@@ -931,6 +1049,9 @@ function createExerciseImage(exercise, className, description) {
     image.setAttribute("role", "img");
     image.setAttribute("aria-label", description);
     image.style.backgroundImage = "url('" + exercise.properties["Bild"] + "')";
+    if (/\.svg(?:[?#]|$)/i.test(exercise.properties["Bild"])) {
+        image.style.backgroundSize = "contain";
+    }
     image.style.backgroundPosition = exercise.properties["Bildposition"] || "50% center";
     return image;
 }
@@ -943,9 +1064,179 @@ function getUserStorageKey(baseKey) {
     return baseKey + "-" + currentProfileId;
 }
 
+function getLatestCardioEntry(history, exerciseId) {
+    var latestEntry = null;
+    for (var i = 0; i < history.length; i++) {
+        if (history[i].exerciseId === exerciseId && history[i].distanceKm !== undefined && (!latestEntry || history[i].date >= latestEntry.date)) {
+            latestEntry = history[i];
+        }
+    }
+    return latestEntry;
+}
+
+function formatDistanceKm(distance) {
+    var value = parseFloat(distance);
+    if (isNaN(value)) {
+        return "0";
+    }
+    var formatted = Math.round(value) === value ? String(value) : value.toFixed(1);
+    return formatted.replace(".", ",");
+}
+
+function renderCardioLogForm(exercise, container) {
+    var history = readStorage(getUserStorageKey(STORAGE_KEYS.history), []);
+    var latestEntry = getLatestCardioEntry(history, exercise.id);
+    var fields = document.createElement("div");
+    fields.className = "cardio-log-fields";
+
+    var distanceLabel = document.createElement("label");
+    distanceLabel.textContent = "Distans (km)";
+    var distanceInput = document.createElement("input");
+    distanceInput.id = "cardio-distance-input";
+    distanceInput.type = "number";
+    distanceInput.min = "0.5";
+    distanceInput.step = "0.5";
+    distanceInput.inputMode = "decimal";
+    distanceInput.value = latestEntry ? latestEntry.distanceKm : "";
+    distanceInput.setAttribute("aria-label", "Distans i kilometer, i steg om en halv kilometer");
+    distanceLabel.appendChild(distanceInput);
+    fields.appendChild(distanceLabel);
+
+    var durationLabel = document.createElement("label");
+    durationLabel.textContent = "Tid (h:mm)";
+    var durationInput = document.createElement("input");
+    durationInput.id = "cardio-duration-input";
+    durationInput.type = "text";
+    durationInput.inputMode = "numeric";
+    durationInput.placeholder = "0:30";
+    durationInput.value = latestEntry ? latestEntry.duration : "";
+    durationInput.setAttribute("aria-label", "Träningstid i formatet timmar:minuter");
+    durationLabel.appendChild(durationInput);
+    fields.appendChild(durationLabel);
+
+    container.appendChild(fields);
+    document.getElementById("log-exercise-button").onclick = function () {
+        saveCardioHistory(exercise, distanceInput.value, durationInput.value);
+    };
+}
+
+function getLatestExerciseDuration(history, exerciseId) {
+    var latestEntry = null;
+    for (var i = 0; i < history.length; i++) {
+        if (history[i].exerciseId === exerciseId && history[i].durationSeconds !== undefined && (!latestEntry || history[i].date >= latestEntry.date)) {
+            latestEntry = history[i];
+        }
+    }
+    return latestEntry ? latestEntry.durationSeconds : "";
+}
+
+function getExerciseDuration(exercise) {
+    var savedDurations = readStorage(getUserStorageKey(STORAGE_KEYS.durations), {});
+    if (savedDurations[exercise.id] !== undefined) {
+        return savedDurations[exercise.id];
+    }
+    var history = readStorage(getUserStorageKey(STORAGE_KEYS.history), []);
+    var latestDuration = getLatestExerciseDuration(history, exercise.id);
+    return latestDuration !== "" ? latestDuration : (exercise.properties["Starttid"] || "30");
+}
+
+function renderExerciseDuration(exercise, container) {
+    var step = parseInt(exercise.properties["Tidssteg"], 10) || 5;
+    var controls = document.createElement("div");
+    controls.className = "weight-control-row";
+
+    var minusButton = document.createElement("button");
+    minusButton.type = "button";
+    minusButton.className = "weight-adjust-button";
+    minusButton.textContent = "−";
+    minusButton.setAttribute("aria-label", "Minska tiden för " + exercise.name);
+    controls.appendChild(minusButton);
+
+    var valueWrap = document.createElement("div");
+    valueWrap.className = "weight-value-wrap";
+    var durationInput = document.createElement("input");
+    durationInput.id = "exercise-duration-input";
+    durationInput.type = "number";
+    durationInput.min = String(step);
+    durationInput.step = String(step);
+    durationInput.value = getExerciseDuration(exercise);
+    durationInput.className = "weight-value-input";
+    durationInput.setAttribute("aria-label", "Tid för " + exercise.name + " i sekunder");
+    valueWrap.appendChild(durationInput);
+
+    var unit = document.createElement("span");
+    unit.className = "weight-unit";
+    unit.textContent = "sek";
+    valueWrap.appendChild(unit);
+    controls.appendChild(valueWrap);
+
+    var plusButton = document.createElement("button");
+    plusButton.type = "button";
+    plusButton.className = "weight-adjust-button";
+    plusButton.textContent = "+";
+    plusButton.setAttribute("aria-label", "Öka tiden för " + exercise.name);
+    controls.appendChild(plusButton);
+    container.appendChild(controls);
+
+    minusButton.onclick = function () { adjustExerciseDuration(exercise, durationInput, -step, minusButton, step); };
+    plusButton.onclick = function () { adjustExerciseDuration(exercise, durationInput, step, minusButton, step); };
+    durationInput.onchange = function () {
+        var duration = parseInt(durationInput.value, 10);
+        if (isNaN(duration) || duration < step || duration % step !== 0) {
+            duration = Math.max(step, Math.round((parseFloat(durationInput.value) || step) / step) * step);
+            durationInput.value = String(duration);
+        }
+        saveExerciseDuration(exercise, duration);
+        minusButton.disabled = duration <= step;
+    };
+    minusButton.disabled = parseInt(durationInput.value, 10) <= step;
+    document.getElementById("log-exercise-button").onclick = function () {
+        saveExerciseDurationHistory(exercise, durationInput.value, step);
+    };
+}
+
+function adjustExerciseDuration(exercise, durationInput, adjustment, minusButton, step) {
+    var currentDuration = parseInt(durationInput.value, 10);
+    if (isNaN(currentDuration)) {
+        currentDuration = parseInt(exercise.properties["Starttid"], 10) || step;
+    }
+    var newDuration = Math.max(step, currentDuration + adjustment);
+    durationInput.value = String(newDuration);
+    minusButton.disabled = newDuration <= step;
+    saveExerciseDuration(exercise, newDuration);
+}
+
+function saveExerciseDuration(exercise, duration) {
+    var savedDurations = readStorage(getUserStorageKey(STORAGE_KEYS.durations), {});
+    savedDurations[exercise.id] = String(duration);
+    writeStorage(getUserStorageKey(STORAGE_KEYS.durations), savedDurations);
+    updateExerciseCardDuration(exercise, duration);
+}
+
+function updateExerciseCardDuration(exercise, duration) {
+    var cards = document.querySelectorAll(".exercise-card[data-exercise-id]");
+    for (var i = 0; i < cards.length; i++) {
+        if (cards[i].getAttribute("data-exercise-id") === exercise.id) {
+            var title = cards[i].querySelector(".exercise-title");
+            if (title) {
+                title.textContent = exercise.name + " (" + duration + " sek)";
+            }
+            cards[i].setAttribute("aria-label", exercise.name + ", " + duration + " sekunder, " + exercise.code + ", öppna registrering");
+        }
+    }
+}
+
 function renderExerciseWeight(exercise) {
     var weightContainer = document.getElementById("exercise-weight");
     weightContainer.innerHTML = "";
+    if (exercise.properties["Loggtyp"] === "cardio") {
+        renderCardioLogForm(exercise, weightContainer);
+        return;
+    }
+    if (exercise.properties["Loggtyp"] === "seconds") {
+        renderExerciseDuration(exercise, weightContainer);
+        return;
+    }
     var step = parseFloat(exercise.properties["Viktsteg"]) || 1;
     var controls = document.createElement("div");
     controls.className = "weight-control-row";
@@ -1110,6 +1401,91 @@ function saveExerciseHistory(exercise, weight) {
     document.getElementById("status-message").textContent = "Vikten har sparats i din träningshistorik.";
 }
 
+function saveExerciseDurationHistory(exercise, durationValue, step) {
+    var duration = parseInt(durationValue, 10);
+    if (isNaN(duration) || duration < step || duration % step !== 0) {
+        document.getElementById("status-message").textContent = "Ange en tid i steg om " + step + " sekunder.";
+        return;
+    }
+    saveExerciseDuration(exercise, duration);
+    var history = readStorage(getUserStorageKey(STORAGE_KEYS.history), []);
+    var entry = {
+        id: createId("history"),
+        userId: currentProfileId,
+        programId: currentProgramId,
+        workoutId: currentWorkout,
+        exerciseId: exercise.id,
+        exerciseCode: exercise.code,
+        exerciseName: exercise.name,
+        date: new Date().toISOString(),
+        durationSeconds: duration
+    };
+    var existingIndex = -1;
+    for (var i = 0; i < history.length; i++) {
+        if (history[i].exerciseId === exercise.id && history[i].workoutId === currentWorkout && formatHistoryDate(history[i].date) === formatHistoryDate(entry.date)) {
+            existingIndex = i;
+        }
+    }
+    if (existingIndex === -1) {
+        history.push(entry);
+    } else {
+        entry.id = history[existingIndex].id;
+        history[existingIndex] = entry;
+    }
+    if (!writeStorage(getUserStorageKey(STORAGE_KEYS.history), history)) {
+        return;
+    }
+    document.getElementById("status-message").textContent = "Planktid sparad i historiken: " + duration + " sekunder.";
+}
+
+function saveCardioHistory(exercise, distanceValue, durationValue) {
+    var distance = parseFloat(distanceValue);
+    if (isNaN(distance) || distance <= 0 || Math.abs(distance * 2 - Math.round(distance * 2)) > 0.0001) {
+        document.getElementById("status-message").textContent = "Ange en distans över 0 km i steg om 0,5 km.";
+        return;
+    }
+    var durationMatch = (durationValue || "").replace(/^\s+|\s+$/g, "").match(/^(\d+):([0-5]\d)$/);
+    if (!durationMatch) {
+        document.getElementById("status-message").textContent = "Ange tiden i formatet h:mm, till exempel 0:45 eller 1:05.";
+        return;
+    }
+
+    var duration = parseInt(durationMatch[1], 10) + ":" + durationMatch[2];
+    var now = new Date();
+    var weekdayIndex = (now.getDay() + 6) % 7;
+    var history = readStorage(getUserStorageKey(STORAGE_KEYS.history), []);
+    var entry = {
+        id: createId("history"),
+        userId: currentProfileId,
+        programId: currentProgramId,
+        workoutId: currentWorkout,
+        exerciseId: exercise.id,
+        exerciseCode: exercise.code,
+        exerciseName: exercise.name,
+        date: now.toISOString(),
+        weekdayIndex: weekdayIndex,
+        distanceKm: distance,
+        duration: duration
+    };
+    var existingIndex = -1;
+    for (var i = 0; i < history.length; i++) {
+        if (history[i].exerciseId === exercise.id && history[i].workoutId === currentWorkout && formatHistoryDate(history[i].date) === formatHistoryDate(entry.date)) {
+            existingIndex = i;
+        }
+    }
+    if (existingIndex === -1) {
+        history.push(entry);
+    } else {
+        entry.id = history[existingIndex].id;
+        history[existingIndex] = entry;
+    }
+    if (!writeStorage(getUserStorageKey(STORAGE_KEYS.history), history)) {
+        return;
+    }
+    setCardioWeekdayCompleted(weekdayIndex, true);
+    document.getElementById("status-message").textContent = "Cardio sparad i historiken: " + formatDistanceKm(distance) + " km på " + duration + ".";
+}
+
 function formatGlobalTimer(seconds) {
     var minutes = Math.floor(seconds / 60);
     var remainingSeconds = seconds % 60;
@@ -1210,6 +1586,7 @@ function toggleHistoryPanel() {
         document.getElementById("workout-description").textContent = "Din personliga utveckling";
         document.getElementById("history-toggle-button").setAttribute("aria-pressed", "true");
         document.getElementById("history-toggle-button").textContent = "Tillbaka till passet";
+        renderCardioWeekTracker();
         renderHistoryPanel();
     } else {
         showWorkout(currentWorkout);
@@ -1244,7 +1621,7 @@ function renderHistoryPanel() {
     content.innerHTML = "";
     if (!exerciseIds.length) {
         selectedHistoryExerciseId = "";
-        content.textContent = "Här visas historiken när du har sparat en vikt för en övning.";
+        content.textContent = "Här visas historiken när du har sparat en övning.";
         select.hidden = true;
         return;
     }
@@ -1278,7 +1655,7 @@ function renderHistoryPanel() {
     }
     selectedHistory.sort(function (a, b) { return a.date < b.date ? -1 : (a.date > b.date ? 1 : 0); });
     renderHistoryChart(content, selectedExercise, selectedHistory);
-    renderHistoryEntries(content, selectedHistory);
+    renderHistoryEntries(content, selectedHistory, selectedExercise);
 }
 
 function createSvgElement(tagName, attributes) {
@@ -1292,6 +1669,14 @@ function createSvgElement(tagName, attributes) {
 }
 
 function renderHistoryChart(parent, exercise, entries) {
+    if (exercise.properties["Loggtyp"] === "cardio") {
+        renderCardioHistoryChart(parent, exercise, entries);
+        return;
+    }
+    if (exercise.properties["Loggtyp"] === "seconds") {
+        renderTimedExerciseHistoryChart(parent, exercise, entries);
+        return;
+    }
     var weightedEntries = [];
     var maxWeight = 0;
     for (var i = 0; i < entries.length; i++) {
@@ -1350,7 +1735,127 @@ function renderHistoryChart(parent, exercise, entries) {
     parent.appendChild(svg);
 }
 
-function renderHistoryEntries(parent, entries) {
+function renderTimedExerciseHistoryChart(parent, exercise, entries) {
+    var durationEntries = [];
+    var maxDuration = 0;
+    for (var i = 0; i < entries.length; i++) {
+        var duration = parseInt(entries[i].durationSeconds, 10);
+        if (!isNaN(duration)) {
+            durationEntries.push({ date: entries[i].date, duration: duration });
+            maxDuration = Math.max(maxDuration, duration);
+        }
+    }
+    var heading = document.createElement("h3");
+    heading.textContent = exercise.code + " – " + exercise.name;
+    parent.appendChild(heading);
+    if (!durationEntries.length) {
+        var noDurations = document.createElement("p");
+        noDurations.textContent = "Ingen planktid har sparats ännu. Eventuella äldre viktloggar visas nedan.";
+        parent.appendChild(noDurations);
+        return;
+    }
+
+    var caption = document.createElement("p");
+    caption.className = "chart-caption";
+    caption.textContent = "Registrerad hålltid per pass (sekunder)";
+    parent.appendChild(caption);
+
+    var width = 720;
+    var height = 280;
+    var left = 60;
+    var right = 20;
+    var top = 20;
+    var bottom = 52;
+    var graphWidth = width - left - right;
+    var graphHeight = height - top - bottom;
+    var maxValue = maxDuration || 1;
+    var svg = createSvgElement("svg", { viewBox: "0 0 " + width + " " + height, role: "img", "aria-label": "Utveckling av planktid i sekunder", class: "history-chart" });
+    svg.appendChild(createSvgElement("line", { x1: left, y1: top, x2: left, y2: height - bottom, class: "chart-axis" }));
+    svg.appendChild(createSvgElement("line", { x1: left, y1: height - bottom, x2: width - right, y2: height - bottom, class: "chart-axis" }));
+    var points = [];
+    for (var j = 0; j < durationEntries.length; j++) {
+        var x = durationEntries.length === 1 ? left + graphWidth / 2 : left + (graphWidth * j / (durationEntries.length - 1));
+        var y = top + graphHeight - (durationEntries[j].duration / maxValue) * graphHeight;
+        points.push(x + "," + y);
+    }
+    if (points.length > 1) {
+        svg.appendChild(createSvgElement("polyline", { points: points.join(" "), class: "chart-line" }));
+    }
+    for (var k = 0; k < durationEntries.length; k++) {
+        var pointX = durationEntries.length === 1 ? left + graphWidth / 2 : left + (graphWidth * k / (durationEntries.length - 1));
+        var pointY = top + graphHeight - (durationEntries[k].duration / maxValue) * graphHeight;
+        svg.appendChild(createSvgElement("circle", { cx: pointX, cy: pointY, r: 6, class: "chart-point" }));
+        var valueText = createSvgElement("text", { x: pointX, y: pointY - 10, "text-anchor": "middle", class: "chart-value" });
+        valueText.textContent = durationEntries[k].duration + " sek";
+        svg.appendChild(valueText);
+        var dateText = createSvgElement("text", { x: pointX, y: height - bottom + 22, "text-anchor": "middle", class: "chart-date" });
+        dateText.textContent = formatHistoryDate(durationEntries[k].date);
+        svg.appendChild(dateText);
+    }
+    parent.appendChild(svg);
+}
+
+function renderCardioHistoryChart(parent, exercise, entries) {
+    var distanceEntries = [];
+    var maxDistance = 0;
+    for (var i = 0; i < entries.length; i++) {
+        var distance = parseFloat(entries[i].distanceKm);
+        if (!isNaN(distance)) {
+            distanceEntries.push({ date: entries[i].date, distance: distance });
+            maxDistance = Math.max(maxDistance, distance);
+        }
+    }
+    var heading = document.createElement("h3");
+    heading.textContent = exercise.code + " – " + exercise.name;
+    parent.appendChild(heading);
+    if (!distanceEntries.length) {
+        var noDistances = document.createElement("p");
+        noDistances.textContent = "Inga Cardio-pass har sparats ännu.";
+        parent.appendChild(noDistances);
+        return;
+    }
+
+    var caption = document.createElement("p");
+    caption.className = "chart-caption";
+    caption.textContent = "Registrerad distans per Cardio-pass (km)";
+    parent.appendChild(caption);
+
+    var width = 720;
+    var height = 280;
+    var left = 60;
+    var right = 20;
+    var top = 20;
+    var bottom = 52;
+    var graphWidth = width - left - right;
+    var graphHeight = height - top - bottom;
+    var maxValue = maxDistance || 1;
+    var svg = createSvgElement("svg", { viewBox: "0 0 " + width + " " + height, role: "img", "aria-label": "Distansutveckling för " + exercise.name, class: "history-chart" });
+    svg.appendChild(createSvgElement("line", { x1: left, y1: top, x2: left, y2: height - bottom, class: "chart-axis" }));
+    svg.appendChild(createSvgElement("line", { x1: left, y1: height - bottom, x2: width - right, y2: height - bottom, class: "chart-axis" }));
+    var points = [];
+    for (var j = 0; j < distanceEntries.length; j++) {
+        var x = distanceEntries.length === 1 ? left + graphWidth / 2 : left + (graphWidth * j / (distanceEntries.length - 1));
+        var y = top + graphHeight - (distanceEntries[j].distance / maxValue) * graphHeight;
+        points.push(x + "," + y);
+    }
+    if (points.length > 1) {
+        svg.appendChild(createSvgElement("polyline", { points: points.join(" "), class: "chart-line" }));
+    }
+    for (var k = 0; k < distanceEntries.length; k++) {
+        var pointX = distanceEntries.length === 1 ? left + graphWidth / 2 : left + (graphWidth * k / (distanceEntries.length - 1));
+        var pointY = top + graphHeight - (distanceEntries[k].distance / maxValue) * graphHeight;
+        svg.appendChild(createSvgElement("circle", { cx: pointX, cy: pointY, r: 6, class: "chart-point" }));
+        var valueText = createSvgElement("text", { x: pointX, y: pointY - 10, "text-anchor": "middle", class: "chart-value" });
+        valueText.textContent = formatDistanceKm(distanceEntries[k].distance) + " km";
+        svg.appendChild(valueText);
+        var dateText = createSvgElement("text", { x: pointX, y: height - bottom + 22, "text-anchor": "middle", class: "chart-date" });
+        dateText.textContent = formatHistoryDate(distanceEntries[k].date);
+        svg.appendChild(dateText);
+    }
+    parent.appendChild(svg);
+}
+
+function renderHistoryEntries(parent, entries, exercise) {
     var heading = document.createElement("h3");
     heading.textContent = "Registrerade pass";
     parent.appendChild(heading);
@@ -1358,11 +1863,25 @@ function renderHistoryEntries(parent, entries) {
     list.className = "history-entry-list";
     for (var i = entries.length - 1; i >= 0; i--) {
         var item = document.createElement("li");
-        var weight = getHistoryEntryWeight(entries[i]);
-        if (entries[i].sets) {
-            item.textContent = formatHistoryDate(entries[i].date) + " · " + entries[i].sets.length + " set · " + (weight !== "" ? weight + " kg" : "ingen vikt registrerad");
+        if (entries[i].durationSeconds !== undefined) {
+            item.textContent = formatHistoryDate(entries[i].date) + " · " + entries[i].durationSeconds + " sek";
+        } else if (entries[i].distanceKm !== undefined) {
+            var weekdayIndex = parseInt(entries[i].weekdayIndex, 10);
+            if (isNaN(weekdayIndex) || !CARDIO_WEEKDAY_NAMES[weekdayIndex]) {
+                weekdayIndex = (new Date(entries[i].date).getDay() + 6) % 7;
+            }
+            var weekdayName = CARDIO_WEEKDAY_NAMES[weekdayIndex];
+            weekdayName = weekdayName.charAt(0).toUpperCase() + weekdayName.substring(1);
+            item.textContent = formatHistoryDate(entries[i].date) + " · " + weekdayName + " · " + formatDistanceKm(entries[i].distanceKm) + " km · " + entries[i].duration;
+        } else if (exercise && exercise.properties["Loggtyp"] === "seconds" && entries[i].weight !== undefined) {
+            item.textContent = formatHistoryDate(entries[i].date) + " · Äldre viktlogg: " + entries[i].weight + " kg";
         } else {
-            item.textContent = formatHistoryDate(entries[i].date) + " · " + (weight !== "" ? weight + " kg" : "ingen vikt registrerad");
+            var weight = getHistoryEntryWeight(entries[i]);
+            if (entries[i].sets) {
+                item.textContent = formatHistoryDate(entries[i].date) + " · " + entries[i].sets.length + " set · " + (weight !== "" ? weight + " kg" : "ingen vikt registrerad");
+            } else {
+                item.textContent = formatHistoryDate(entries[i].date) + " · " + (weight !== "" ? weight + " kg" : "ingen vikt registrerad");
+            }
         }
         list.appendChild(item);
     }

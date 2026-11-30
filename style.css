@@ -93,6 +93,13 @@ body {
 .workout-completion-toolbar label { display: inline-flex; min-height: 32px; align-items: center; gap: 5px; cursor: pointer; }
 .workout-completion-toolbar input { width: 18px; height: 18px; margin: 0; accent-color: #a4b49a; }
 .completion-heading { color: #a4b49a; font-weight: bold; }
+.cardio-week-tracker { max-width: 760px; margin: 8px auto 16px; padding: 14px; border: 1px solid #465348; border-radius: 9px; background: #28302a; }
+.cardio-week-tracker h3 { margin: 0; color: #a4b49a; font-size: 20px; }
+.cardio-week-tracker p { margin: 2px 0 10px; color: #c5d5c1; font-size: 15px; }
+.cardio-weekdays { display: grid; grid-template-columns: repeat(7, minmax(0, 1fr)); gap: 7px; }
+.cardio-weekday { display: flex; min-height: 43px; align-items: center; justify-content: center; gap: 6px; border: 1px solid #657363; border-radius: 7px; background: #303832; color: #f0f0f0; font-size: 14px; font-weight: bold; cursor: pointer; }
+.cardio-weekday:focus-within { outline: 2px solid #c5d5c1; outline-offset: 2px; }
+.cardio-weekday input { width: 18px; height: 18px; margin: 0; accent-color: #a4b49a; }
 
 .main-content { width: 100%; max-width: 1500px; margin: 0 auto; padding: 4px 24px 100px; }
 #workout-header { margin: 0 0 12px; text-align: center; }
@@ -133,6 +140,10 @@ body {
 .exercise-log,
 .history-panel { margin-top: 18px; padding: 16px; border: 1px solid #465348; border-radius: 9px; background: #28302a; }
 .exercise-log h3 { margin: 0 0 10px; color: #a4b49a; font-size: 23px; }
+.cardio-log-fields { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 12px; margin-bottom: 10px; }
+.cardio-log-fields label { display: block; min-width: 0; color: #c5d5c1; font-size: 15px; font-weight: bold; }
+.cardio-log-fields input { display: block; width: 100%; min-width: 0; height: 60px; margin-top: 5px; padding: 6px 10px; border: 2px solid #8d9785; border-radius: 9px; background: #202522; color: #fff; font: inherit; font-size: 28px; font-weight: bold; text-align: center; }
+.cardio-log-fields input:focus { outline: 2px solid #c5d5c1; outline-offset: 2px; }
 .log-exercise-button { min-height: 42px; margin: 4px 6px 4px 0; padding: 7px 14px; border: 1px solid #8d9785; border-radius: 7px; background: #343d35; color: #fff; font: inherit; font-weight: bold; cursor: pointer; }
 .log-exercise-button:hover,
 .log-exercise-button:focus { background: #465348; outline: 2px solid #c5d5c1; outline-offset: 2px; }
@@ -218,8 +229,8 @@ body {
     .active-context { font-size: 12px; }
     .tv-mode .site-header { padding-right: 70px; padding-left: 70px; }
     .tv-mode .site-header h1 { font-size: 24px; letter-spacing: 2px; }
-    .workout-navigation { gap: 6px; padding: 8px; }
-    .workout-navigation button { min-width: 0; padding: 8px 16px; font-size: 18px; }
+    .workout-navigation { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 6px; padding: 8px; }
+    .workout-navigation button { min-width: 0; padding: 8px; font-size: 17px; }
     .main-content { padding: 4px 12px 92px; }
     #workout-title { font-size: 23px; }
     .exercise-grid { grid-template-columns: 1fr; gap: 9px; }
@@ -247,6 +258,11 @@ body {
     .global-timer-controls { gap: 4px; }
     .global-timer button { min-height: 38px; padding: 5px 8px; font-size: 13px; }
     .workout-completion-toolbar { gap: 4px 12px; font-size: 14px; }
+    .cardio-week-tracker { margin-top: 6px; padding: 10px; }
+    .cardio-weekdays { grid-template-columns: repeat(4, minmax(0, 1fr)); gap: 5px; }
+    .cardio-weekday { min-height: 38px; gap: 4px; font-size: 13px; }
+    .cardio-log-fields { gap: 8px; }
+    .cardio-log-fields input { height: 56px; padding: 5px; font-size: 24px; }
     .management-grid { grid-template-columns: 1fr; }
     .chart-value, .chart-date { font-size: 11px; }
 }

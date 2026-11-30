@@ -86,8 +86,9 @@
         <button id="button-a" type="button" onclick="showWorkout('A')">Pass A</button>
         <button id="button-b" type="button" onclick="showWorkout('B')">Pass B</button>
         <button id="button-c" type="button" onclick="showWorkout('C')">Pass C</button>
+        <button id="button-cardio" type="button" onclick="showWorkout('Cardio')">Pass Cardio</button>
     </nav>
-    <section class="workout-completion-toolbar" aria-label="Markera avklarade pass">
+    <section id="workout-completion-toolbar" class="workout-completion-toolbar" aria-label="Markera avklarade pass">
         <span class="completion-heading">Avklarade:</span>
         <label id="completion-item-a"><input id="completion-a" type="checkbox"> Pass A</label>
         <label id="completion-item-b"><input id="completion-b" type="checkbox"> Pass B</label>
@@ -98,6 +99,12 @@
         <section id="workout-header" aria-live="polite">
             <h2 id="workout-title">Träningsprogram</h2>
             <p id="workout-description">Välj ett träningspass.</p>
+        </section>
+
+        <section id="cardio-week-tracker" class="cardio-week-tracker" aria-labelledby="cardio-week-title" hidden>
+            <h3 id="cardio-week-title">Cardio den här veckan</h3>
+            <p>Bocka i de veckodagar du har gjort Cardio. Markeringarna börjar om på måndagar.</p>
+            <div id="cardio-weekdays" class="cardio-weekdays"></div>
         </section>
 
         <section id="exercise-list" class="exercise-grid" aria-label="Övningar"></section>
