@@ -8,6 +8,18 @@
     <link rel="stylesheet" href="style.css">
 </head>
 <body>
+    <aside class="global-timer" aria-label="Gemensam timer">
+        <div class="global-timer-readout">
+            <span class="global-timer-label">Timer</span>
+            <strong id="global-timer-display" role="timer" aria-live="off">0:00</strong>
+            <span id="global-timer-status" aria-live="polite">Redo</span>
+        </div>
+        <div class="global-timer-controls">
+            <button id="global-timer-toggle" type="button">Starta</button>
+            <button id="global-timer-reset" type="button">Nollställ</button>
+        </div>
+    </aside>
+
     <header class="site-header">
         <h1>ELFORIUM GYM</h1>
         <p class="site-header-tagline">Träna tillsammans, utvecklas var för sig</p>
@@ -82,7 +94,7 @@
         </div>
     </section>
 
-    <nav class="workout-navigation" aria-label="Välj träningspass">
+    <nav id="workout-navigation" class="workout-navigation" aria-label="Välj träningspass">
         <button id="button-a" type="button" onclick="showWorkout('A')">Pass A</button>
         <button id="button-b" type="button" onclick="showWorkout('B')">Pass B</button>
         <button id="button-c" type="button" onclick="showWorkout('C')">Pass C</button>
@@ -134,18 +146,6 @@
 
         <p id="status-message" role="status" aria-live="polite"></p>
     </main>
-
-    <aside class="global-timer" aria-label="Gemensam timer">
-        <div class="global-timer-readout">
-            <span class="global-timer-label">Timer</span>
-            <strong id="global-timer-display" role="timer" aria-live="off">0:00</strong>
-            <span id="global-timer-status" aria-live="polite">Redo</span>
-        </div>
-        <div class="global-timer-controls">
-            <button id="global-timer-toggle" type="button">Starta</button>
-            <button id="global-timer-reset" type="button">Nollställ</button>
-        </div>
-    </aside>
 
     <footer class="site-footer">
         <p>ELFORIUM GYM | Version 1.8</p>

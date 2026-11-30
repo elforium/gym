@@ -67,6 +67,8 @@ body {
 .danger-button:disabled { opacity: .5; cursor: default; }
 
 .workout-navigation { display: flex; justify-content: center; gap: 10px; padding: 10px 15px; }
+.workout-navigation[hidden],
+.workout-completion-toolbar[hidden] { display: none; }
 .workout-navigation button,
 .detail-navigation button,
 .back-button {
@@ -101,7 +103,7 @@ body {
 .cardio-weekday:focus-within { outline: 2px solid #c5d5c1; outline-offset: 2px; }
 .cardio-weekday input { width: 18px; height: 18px; margin: 0; accent-color: #a4b49a; }
 
-.main-content { width: 100%; max-width: 1500px; margin: 0 auto; padding: 4px 24px 100px; }
+.main-content { width: 100%; max-width: 1500px; margin: 0 auto; padding: 4px 24px 12px; }
 #workout-header { margin: 0 0 12px; text-align: center; }
 #workout-title { margin: 0; color: #a4b49a; font-size: 27px; }
 #workout-description { margin: 2px 0; color: #c5d5c1; font-size: 16px; }
@@ -147,7 +149,7 @@ body {
 .log-exercise-button { min-height: 42px; margin: 4px 6px 4px 0; padding: 7px 14px; border: 1px solid #8d9785; border-radius: 7px; background: #343d35; color: #fff; font: inherit; font-weight: bold; cursor: pointer; }
 .log-exercise-button:hover,
 .log-exercise-button:focus { background: #465348; outline: 2px solid #c5d5c1; outline-offset: 2px; }
-.global-timer { position: fixed; z-index: 12; bottom: 12px; left: 50%; display: flex; width: calc(100% - 24px); max-width: 440px; align-items: center; justify-content: space-between; gap: 12px; padding: 8px 12px; transform: translateX(-50%); border: 1px solid #8d9785; border-radius: 12px; background: #28302a; box-shadow: 0 4px 18px rgba(0, 0, 0, .45); }
+.global-timer { position: sticky; z-index: 12; top: 0; display: flex; width: calc(100% - 24px); max-width: 440px; align-items: center; justify-content: space-between; gap: 12px; margin: 0 auto 8px; padding: 8px 12px; border: 1px solid #8d9785; border-radius: 0 0 12px 12px; background: #28302a; box-shadow: 0 4px 18px rgba(0, 0, 0, .45); }
 .global-timer-readout { display: flex; min-width: 0; align-items: baseline; gap: 8px; }
 .global-timer-label { color: #a4b49a; font-size: 14px; font-weight: bold; }
 #global-timer-display { color: #fff; font-size: 28px; font-variant-numeric: tabular-nums; line-height: 1; }
@@ -231,7 +233,7 @@ body {
     .tv-mode .site-header h1 { font-size: 24px; letter-spacing: 2px; }
     .workout-navigation { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 6px; padding: 8px; }
     .workout-navigation button { min-width: 0; padding: 8px; font-size: 17px; }
-    .main-content { padding: 4px 12px 92px; }
+    .main-content { padding: 4px 12px 12px; }
     #workout-title { font-size: 23px; }
     .exercise-grid { grid-template-columns: 1fr; gap: 9px; }
     .exercise-card { min-height: 104px; padding: 12px 15px; }
@@ -250,7 +252,7 @@ body {
     .weight-unit { font-size: 19px; }
     .detail-navigation button { padding: 8px 11px; font-size: 16px; }
     .history-panel { padding: 12px; }
-    .global-timer { bottom: 8px; width: calc(100% - 16px); gap: 6px; padding: 7px 8px; }
+    .global-timer { width: calc(100% - 16px); gap: 6px; padding: 7px 8px; }
     .global-timer-readout { gap: 5px; }
     .global-timer-label { font-size: 12px; }
     #global-timer-display { font-size: 24px; }

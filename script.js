@@ -860,7 +860,9 @@ function getProfileStartingWorkout() {
 function renderWorkoutCompletionControls() {
     var codes = ["A", "B", "C"];
     var completions = readStorage(getUserStorageKey(STORAGE_KEYS.completions), {}) || {};
-    document.getElementById("workout-completion-toolbar").hidden = currentWorkout === "Cardio";
+    var isTopLevelView = document.getElementById("exercise-detail").hidden && document.getElementById("history-panel").hidden;
+    document.getElementById("workout-navigation").hidden = !isTopLevelView;
+    document.getElementById("workout-completion-toolbar").hidden = !isTopLevelView || currentWorkout === "Cardio";
     for (var i = 0; i < codes.length; i++) {
         var code = codes[i];
         var workout = workouts[code];
@@ -1022,6 +1024,7 @@ function showExercise(index) {
     document.getElementById("workout-description").textContent = "Övning " + (index + 1) + " av " + visibleExercises.length;
     document.getElementById("exercise-list").hidden = true;
     document.getElementById("exercise-detail").hidden = false;
+    renderWorkoutCompletionControls();
     document.getElementById("detail-position").textContent = (index + 1) + " / " + visibleExercises.length;
     document.getElementById("previous-button").disabled = index === 0;
     document.getElementById("next-button").disabled = index === visibleExercises.length - 1;
@@ -1582,6 +1585,7 @@ function toggleHistoryPanel() {
         document.getElementById("exercise-list").hidden = true;
         document.getElementById("exercise-detail").hidden = true;
         panel.hidden = false;
+        renderWorkoutCompletionControls();
         document.getElementById("workout-title").textContent = "Träningshistorik";
         document.getElementById("workout-description").textContent = "Din personliga utveckling";
         document.getElementById("history-toggle-button").setAttribute("aria-pressed", "true");
