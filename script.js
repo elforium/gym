@@ -10,7 +10,6 @@ var currentProgramId = "elforium-family-program";
 var currentDisplayMode = "normal";
 var tvModeEnabled = false;
 var globalTimerInterval = null;
-var globalTimerResetTimeout = null;
 var globalTimerElapsedSeconds = 0;
 var globalTimerStartedAt = 0;
 var globalTimerRunning = false;
@@ -1050,7 +1049,7 @@ function createExerciseImage(exercise, className, description) {
     image.setAttribute("role", "img");
     image.setAttribute("aria-label", description);
     image.style.backgroundImage = "url('" + exercise.properties["Bild"] + "')";
-    if (/\.svg(?:[?#]|$)/i.test(exercise.properties["Bild"])) {
+    if (/\.svg(?:[?#]|$)/i.test(exercise.properties["Bild"]) || exercise.properties["Loggtyp"] === "cardio") {
         image.style.backgroundSize = "contain";
     }
     image.style.backgroundPosition = exercise.properties["Bildposition"] || "50% center";
@@ -1499,8 +1498,7 @@ function renderGlobalTimer() {
     var toggleButton = document.getElementById("global-timer-toggle");
     toggleButton.textContent = globalTimerRunning ? "Pausa" : "Starta";
     toggleButton.setAttribute("aria-label", globalTimerRunning ? "Pausa timern" : "Starta timern");
-    toggleButton.disabled = globalTimerElapsedSeconds >= GLOBAL_TIMER_LIMIT_SECONDS;
-    document.getElementById("global-timer-reset").disabled = globalTimerRunning === false && globalTimerElapsedSeconds === 0 && !globalTimerResetTimeout;
+    document.getElementById("global-timer-reset").disabled = globalTimerRunning === false && globalTimerElapsedSeconds === 0;
 }
 
 function toggleGlobalTimer() {
@@ -1512,7 +1510,7 @@ function toggleGlobalTimer() {
 }
 
 function startGlobalTimer() {
-    if (globalTimerRunning || globalTimerElapsedSeconds >= GLOBAL_TIMER_LIMIT_SECONDS) {
+    if (globalTimerRunning) {
         return;
     }
     globalTimerRunning = true;
@@ -1533,7 +1531,6 @@ function pauseGlobalTimer() {
     window.clearInterval(globalTimerInterval);
     globalTimerInterval = null;
     globalTimerRunning = false;
-    globalTimerElapsedSeconds = Math.floor((new Date().getTime() - globalTimerStartedAt) / 1000);
     globalTimerStatus = "Pausad";
     renderGlobalTimer();
 }
@@ -1542,22 +1539,8 @@ function updateGlobalTimer() {
     if (!globalTimerRunning) {
         return;
     }
-    globalTimerElapsedSeconds = Math.floor((new Date().getTime() - globalTimerStartedAt) / 1000);
-    if (globalTimerElapsedSeconds >= GLOBAL_TIMER_LIMIT_SECONDS) {
-        globalTimerElapsedSeconds = GLOBAL_TIMER_LIMIT_SECONDS;
-        globalTimerRunning = false;
-        window.clearInterval(globalTimerInterval);
-        globalTimerInterval = null;
-        globalTimerStatus = "Klart";
-        renderGlobalTimer();
-        globalTimerResetTimeout = window.setTimeout(function () {
-            globalTimerResetTimeout = null;
-            globalTimerElapsedSeconds = 0;
-            globalTimerStatus = "Redo";
-            renderGlobalTimer();
-        }, 1000);
-        return;
-    }
+    var totalElapsedSeconds = Math.floor((new Date().getTime() - globalTimerStartedAt) / 1000);
+    globalTimerElapsedSeconds = totalElapsedSeconds % GLOBAL_TIMER_LIMIT_SECONDS;
     renderGlobalTimer();
 }
 
@@ -1565,10 +1548,6 @@ function resetGlobalTimer() {
     if (globalTimerInterval) {
         window.clearInterval(globalTimerInterval);
         globalTimerInterval = null;
-    }
-    if (globalTimerResetTimeout) {
-        window.clearTimeout(globalTimerResetTimeout);
-        globalTimerResetTimeout = null;
     }
     globalTimerRunning = false;
     globalTimerElapsedSeconds = 0;

@@ -241,7 +241,7 @@ Version: 1.0
 ## Pass Cardio – Löpband
 
 ### Cardio1 – Gång på löpband
-- Bild: images/cardio-treadmill.svg
+- Bild: images/cardio-treadmill.png
 - Bildposition: 50% center
 - Loggtyp: cardio
 - Muskelgrupp: Kondition
