@@ -36,6 +36,18 @@
             <select id="program-select" aria-label="Välj träningsprogram"></select>
             <button id="create-program-button" type="button">Skapa program</button>
         </section>
+        <nav id="workout-navigation" class="workout-navigation" aria-label="Välj träningspass">
+            <button id="button-a" type="button" onclick="selectWorkoutFromMenu('A')">Pass A</button>
+            <button id="button-b" type="button" onclick="selectWorkoutFromMenu('B')">Pass B</button>
+            <button id="button-c" type="button" onclick="selectWorkoutFromMenu('C')">Pass C</button>
+            <button id="button-cardio" type="button" onclick="selectWorkoutFromMenu('Cardio')">Pass Cardio</button>
+        </nav>
+        <section id="workout-completion-toolbar" class="workout-completion-toolbar" aria-label="Markera avklarade pass">
+            <span class="completion-heading">Avklarade:</span>
+            <label id="completion-item-a"><input id="completion-a" type="checkbox"> Pass A</label>
+            <label id="completion-item-b"><input id="completion-b" type="checkbox"> Pass B</label>
+            <label id="completion-item-c"><input id="completion-c" type="checkbox"> Pass C</label>
+        </section>
         <div class="display-controls">
             <button id="history-toggle-button" type="button" aria-pressed="false">Historik</button>
             <button id="tv-mode-button" type="button" aria-pressed="false">TV-läge</button>
@@ -92,19 +104,6 @@
                 <button id="save-program-button" type="button">Spara program</button>
             </div>
         </div>
-    </section>
-
-    <nav id="workout-navigation" class="workout-navigation" aria-label="Välj träningspass">
-        <button id="button-a" type="button" onclick="showWorkout('A')">Pass A</button>
-        <button id="button-b" type="button" onclick="showWorkout('B')">Pass B</button>
-        <button id="button-c" type="button" onclick="showWorkout('C')">Pass C</button>
-        <button id="button-cardio" type="button" onclick="showWorkout('Cardio')">Pass Cardio</button>
-    </nav>
-    <section id="workout-completion-toolbar" class="workout-completion-toolbar" aria-label="Markera avklarade pass">
-        <span class="completion-heading">Avklarade:</span>
-        <label id="completion-item-a"><input id="completion-a" type="checkbox"> Pass A</label>
-        <label id="completion-item-b"><input id="completion-b" type="checkbox"> Pass B</label>
-        <label id="completion-item-c"><input id="completion-c" type="checkbox"> Pass C</label>
     </section>
 
     <main class="main-content">

@@ -67,8 +67,8 @@ body {
 .danger-button:disabled { opacity: .5; cursor: default; }
 
 .workout-navigation { display: flex; justify-content: center; gap: 10px; padding: 10px 15px; }
-.workout-navigation[hidden],
 .workout-completion-toolbar[hidden] { display: none; }
+.app-menu .workout-navigation { padding: 6px 15px 2px; }
 .workout-navigation button,
 .detail-navigation button,
 .back-button {

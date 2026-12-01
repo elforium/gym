@@ -860,9 +860,7 @@ function getProfileStartingWorkout() {
 function renderWorkoutCompletionControls() {
     var codes = ["A", "B", "C"];
     var completions = readStorage(getUserStorageKey(STORAGE_KEYS.completions), {}) || {};
-    var isTopLevelView = document.getElementById("exercise-detail").hidden && document.getElementById("history-panel").hidden;
-    document.getElementById("workout-navigation").hidden = !isTopLevelView;
-    document.getElementById("workout-completion-toolbar").hidden = !isTopLevelView || currentWorkout === "Cardio";
+    document.getElementById("workout-completion-toolbar").hidden = currentWorkout === "Cardio";
     for (var i = 0; i < codes.length; i++) {
         var code = codes[i];
         var workout = workouts[code];
@@ -1956,6 +1954,11 @@ function closeAppMenu() {
     menu.hidden = true;
     button.setAttribute("aria-expanded", "false");
     button.textContent = "☰ Meny";
+}
+
+function selectWorkoutFromMenu(workoutId) {
+    showWorkout(workoutId);
+    closeAppMenu();
 }
 
 function toggleTvMode() {
