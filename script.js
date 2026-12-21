@@ -83,7 +83,7 @@ function createId(prefix) {
 function loadWorkoutPlan() {
     var request = new XMLHttpRequest();
     document.getElementById("status-message").textContent = "Laddar träningsprogram...";
-    request.open("GET", "workout-plan.md", true);
+    request.open("GET", "workout-plan.md?v=1.9", true);
     request.onreadystatechange = function () {
         if (request.readyState === 4) {
             if (request.status === 200) {
