@@ -1,17 +1,17 @@
 
 # Elforium Gym – Workout Plan
 
-Version: 1.0
+Version: 1.1
 
 ## Veckoschema
 
 | Dag | Aktivitet |
 |---|---|
-| Måndag | Pass A |
+| Måndag | Pass 50+ |
 | Tisdag | Promenad 30–40 min |
-| Onsdag | Pass B |
-| Torsdag | Vila |
-| Fredag | Pass C |
+| Onsdag | Vila eller Pass A/B/C (valfritt) |
+| Torsdag | Pass 50+ |
+| Fredag | Promenad 30–40 min |
 | Lördag | Promenad 40–60 min (valfritt) |
 | Söndag | Vila |
 
@@ -22,6 +22,7 @@ Version: 1.0
 - Bildposition: 0% center
 - Startvikt: 20
 - Viktsteg: 2.5
+- Stångvikt: 17
 - Set: 3
 - Repetitioner: 6–10
 - Vila: 120–180 sek
@@ -34,6 +35,7 @@ Version: 1.0
 - Bildposition: 50% center
 - Startvikt: 40
 - Viktsteg: 2.5
+- Stångvikt: 17
 - Set: 3
 - Repetitioner: 6–10
 - Vila: 120–180 sek
@@ -97,6 +99,7 @@ Version: 1.0
 - Bildposition: 0% center
 - Startvikt: 20
 - Viktsteg: 2.5
+- Stångvikt: 17
 - Set: 3
 - Repetitioner: 8–10
 - Vila: 120–180 sek
@@ -195,6 +198,7 @@ Version: 1.0
 - Bildposition: 100% center
 - Startvikt: 20
 - Viktsteg: 2.5
+- Stångvikt: 17
 - Set: 3
 - Repetitioner: 8–12
 - Vila: 90–120 sek
@@ -207,6 +211,7 @@ Version: 1.0
 - Bildposition: 0% center
 - Startvikt: 20
 - Viktsteg: 2.5
+- Stångvikt: 17
 - Set: 2
 - Repetitioner: 10–12
 - Vila: 90–120 sek
@@ -233,10 +238,43 @@ Version: 1.0
 - Viktsteg: 1
 - Set: 3
 - Repetitioner: 8–12 per ben
+- Sidor: Vänster/Höger
 - Vila: 60–90 sek
 - Muskelgrupp: Vader
 - Instruktion: Stå på ett ben med stöd för balansen. Lyft hälen och sänk långsamt.
 - Teknik: Eftersträva samma rörelsehöjd på båda benen. Anpassa belastningen efter förmåga.
+
+## Pass 50+ – Huvudpass
+
+### 50+1 – Knäböj med skivstång
+- Återanvänd: A1
+- Set: 3
+- Repetitioner: 8–10
+- Vila: 180 sek
+
+### 50+2 – Bänkpress
+- Återanvänd: A2
+- Set: 3
+- Repetitioner: 8–10
+- Vila: 180 sek
+
+### 50+3 – Rumänska marklyft
+- Återanvänd: B1
+- Set: 3
+- Repetitioner: 8–10
+- Vila: 180 sek
+
+### 50+4 – Stångrodd
+- Återanvänd: C3
+- Set: 3
+- Repetitioner: 8–12
+- Vila: 180 sek
+
+### 50+5 – Enbens tåhävningar
+- Återanvänd: C6
+- Set: 3
+- Repetitioner: 8–12 per ben
+- Vila: 60–90 sek
 
 ## Pass Cardio – Löpband
 

@@ -9,10 +9,20 @@
 </head>
 <body>
     <aside class="global-timer" aria-label="Gemensam timer">
-        <div class="global-timer-readout">
-            <span class="global-timer-label">Timer</span>
-            <strong id="global-timer-display" role="timer" aria-live="off">0:00</strong>
-            <span id="global-timer-status" aria-live="polite">Redo</span>
+        <div class="global-clock-row" aria-label="Klockor">
+            <div class="clock-readout">
+                <span class="clock-label">Lokal tid</span>
+                <strong id="local-clock-display" class="clock-value">--:--</strong>
+            </div>
+            <div class="clock-readout">
+                <span class="clock-label">Passtid</span>
+                <strong id="session-clock-display" class="clock-value" role="timer" aria-live="off">00:00</strong>
+            </div>
+            <div class="clock-readout">
+                <span class="clock-label">Loop 3 min</span>
+                <strong id="global-timer-display" class="clock-value" role="timer" aria-live="off">00:00</strong>
+                <span id="global-timer-status" aria-live="polite">Redo</span>
+            </div>
         </div>
         <div class="global-timer-controls">
             <button id="global-timer-toggle" type="button">Starta</button>
@@ -40,6 +50,7 @@
             <button id="button-a" type="button" onclick="selectWorkoutFromMenu('A')">Pass A</button>
             <button id="button-b" type="button" onclick="selectWorkoutFromMenu('B')">Pass B</button>
             <button id="button-c" type="button" onclick="selectWorkoutFromMenu('C')">Pass C</button>
+            <button id="button-50-plus" type="button" onclick="selectWorkoutFromMenu('50+')">Pass 50+</button>
             <button id="button-cardio" type="button" onclick="selectWorkoutFromMenu('Cardio')">Pass Cardio</button>
         </nav>
         <section id="workout-completion-toolbar" class="workout-completion-toolbar" aria-label="Markera avklarade pass">
@@ -118,6 +129,13 @@
             <div id="cardio-weekdays" class="cardio-weekdays"></div>
         </section>
 
+        <section id="pass-50-week-tracker" class="cardio-week-tracker" aria-labelledby="pass-50-week-title" hidden>
+            <h3 id="pass-50-week-title">Pass 50+ den här veckan</h3>
+            <p>Mål: två pass. Bocka i de dagar du har tränat.</p>
+            <p id="pass-50-week-progress" class="week-progress">0/2</p>
+            <div id="pass-50-weekdays" class="cardio-weekdays"></div>
+        </section>
+
         <section id="exercise-list" class="exercise-grid" aria-label="Övningar"></section>
 
         <section id="history-panel" class="history-panel" aria-labelledby="history-title" hidden>
@@ -147,7 +165,7 @@
     </main>
 
     <footer class="site-footer">
-        <p>ELFORIUM GYM | Version 1.8</p>
+        <p>ELFORIUM GYM | Version 1.9</p>
     </footer>
 
     <script src="script.js"></script>

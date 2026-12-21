@@ -1,4 +1,4 @@
-// Elforium Gym - Version 1.8
+// Elforium Gym - Version 1.9
 
 var workouts = {};
 var currentWorkout = "A";
@@ -9,17 +9,22 @@ var currentProfileId = "";
 var currentProgramId = "elforium-family-program";
 var currentDisplayMode = "normal";
 var tvModeEnabled = false;
+var localClockInterval = null;
 var globalTimerInterval = null;
 var globalTimerElapsedSeconds = 0;
 var globalTimerStartedAt = 0;
+var passElapsedSeconds = 0;
+var passStartedAt = 0;
 var globalTimerRunning = false;
 var globalTimerStatus = "Redo";
 var selectedHistoryExerciseId = "";
+var currentExerciseSide = "";
 
 var GLOBAL_TIMER_LIMIT_SECONDS = 180;
-var WORKOUT_CODES = ["A", "B", "C", "Cardio"];
+var WORKOUT_CODES = ["A", "B", "C", "50+", "Cardio"];
 var CARDIO_WEEKDAYS = ["Mån", "Tis", "Ons", "Tor", "Fre", "Lör", "Sön"];
 var CARDIO_WEEKDAY_NAMES = ["måndag", "tisdag", "onsdag", "torsdag", "fredag", "lördag", "söndag"];
+var PASS_50_WEEK_TARGET = 2;
 
 var STORAGE_KEYS = {
     users: "elforium-gym-users",
@@ -29,6 +34,7 @@ var STORAGE_KEYS = {
     workout: "elforium-gym-active-workout",
     completions: "elforium-gym-workout-completions",
     cardioDays: "elforium-gym-cardio-days",
+    pass50Days: "elforium-gym-pass-50-plus-days",
     history: "elforium-gym-training-history",
     weights: "elforium-gym-exercise-weights",
     durations: "elforium-gym-exercise-durations"
@@ -96,15 +102,16 @@ function parseWorkoutPlan(markdown) {
     var lines = markdown.split(/\r?\n/);
     var workout = null;
     var exercise = null;
+    var exerciseDefinitions = {};
     workouts = {};
 
     for (var i = 0; i < lines.length; i++) {
         var line = lines[i].trim();
-        var workoutMatch = line.match(/^## Pass (A|B|C|Cardio)\s*[–-]\s*(.+)$/);
+        var workoutMatch = line.match(/^## Pass (A|B|C|Cardio|50\+)\s*[–-]\s*(.+)$/);
 
         if (workoutMatch) {
             workout = {
-                id: "elforium-family-program-workout-" + workoutMatch[1].toLowerCase(),
+                id: "elforium-family-program-workout-" + workoutMatch[1].toLowerCase().replace("+", "plus"),
                 code: workoutMatch[1],
                 title: workoutMatch[2],
                 exercises: []
@@ -120,15 +127,19 @@ function parseWorkoutPlan(markdown) {
             continue;
         }
 
-        var exerciseMatch = line.match(/^### (A|B|C|Cardio)(\d+)\s*[–-]\s*(.+)$/);
+        var exerciseMatch = line.match(/^### (A|B|C|Cardio|50\+)(\d+)\s*[–-]\s*(.+)$/);
         if (exerciseMatch && workout) {
+            var exerciseCode = exerciseMatch[1] + exerciseMatch[2];
             exercise = {
-                id: "elforium-exercise-" + exerciseMatch[1].toLowerCase() + exerciseMatch[2],
-                code: exerciseMatch[1] + exerciseMatch[2],
+                id: "elforium-exercise-" + exerciseCode.toLowerCase().replace("+", "plus"),
+                code: exerciseCode,
                 name: exerciseMatch[3],
                 properties: {}
             };
             workout.exercises.push(exercise);
+            if (exerciseMatch[1] !== "50+") {
+                exerciseDefinitions[exercise.code] = exercise;
+            }
             continue;
         }
 
@@ -138,6 +149,34 @@ function parseWorkoutPlan(markdown) {
                 var key = line.substring(2, separator).trim();
                 exercise.properties[key] = line.substring(separator + 1).trim();
             }
+        }
+    }
+
+    for (var workoutCode in workouts) {
+        if (!workouts.hasOwnProperty(workoutCode)) {
+            continue;
+        }
+        for (var exerciseIndex = 0; exerciseIndex < workouts[workoutCode].exercises.length; exerciseIndex++) {
+            var workoutExercise = workouts[workoutCode].exercises[exerciseIndex];
+            var referenceCode = workoutExercise.properties["Återanvänd"];
+            var sourceExercise = exerciseDefinitions[referenceCode];
+            if (!sourceExercise) {
+                continue;
+            }
+            var mergedProperties = {};
+            var sourceProperty;
+            for (sourceProperty in sourceExercise.properties) {
+                if (sourceExercise.properties.hasOwnProperty(sourceProperty)) {
+                    mergedProperties[sourceProperty] = sourceExercise.properties[sourceProperty];
+                }
+            }
+            for (sourceProperty in workoutExercise.properties) {
+                if (workoutExercise.properties.hasOwnProperty(sourceProperty) && sourceProperty !== "Återanvänd") {
+                    mergedProperties[sourceProperty] = workoutExercise.properties[sourceProperty];
+                }
+            }
+            workoutExercise.id = sourceExercise.id;
+            workoutExercise.properties = mergedProperties;
         }
     }
 }
@@ -199,7 +238,15 @@ function initializeProfiles() {
         }(completionCodes[i]));
     }
     document.addEventListener("keydown", handleKeyboardNavigation);
-    window.addEventListener("focus", renderCardioWeekTracker);
+    window.addEventListener("focus", function () {
+        renderCardioWeekTracker();
+        renderPass50WeekTracker();
+    });
+    if (!localClockInterval) {
+        renderLocalClock();
+        localClockInterval = window.setInterval(renderLocalClock, 1000);
+    }
+    window.setInterval(refreshWeeklyTrackers, 60000);
     renderGlobalTimer();
     renderWorkoutCompletionControls();
     renderManagementControls();
@@ -247,6 +294,7 @@ function selectProfile(profileId, resetWorkout) {
     updateActiveContext();
     renderWorkoutCompletionControls();
     renderCardioWeekTracker();
+    renderPass50WeekTracker();
     if (resetWorkout) {
         showWorkout(currentWorkout);
     }
@@ -446,7 +494,7 @@ function deleteProfile() {
         return;
     }
     var program = findProgram(profile.programId);
-    var confirmation = "Ta bort användaren \"" + profile.name + "\"?\n\nAnvändarens vikter, planktider, träningshistorik och passmarkeringar, även Cardio-veckan, raderas också.";
+    var confirmation = "Ta bort användaren \"" + profile.name + "\"?\n\nAnvändarens vikter, planktider, träningshistorik och passmarkeringar, även Cardio- och Pass 50+-veckorna, raderas också.";
     if (program) {
         confirmation += "\n\nProgrammet \"" + program.name + "\" finns kvar.";
     }
@@ -484,6 +532,7 @@ function removeProfileStorage(profileId) {
         STORAGE_KEYS.workout + "-" + profileId,
         STORAGE_KEYS.completions + "-" + profileId,
         STORAGE_KEYS.cardioDays + "-" + profileId,
+        STORAGE_KEYS.pass50Days + "-" + profileId,
         STORAGE_KEYS.durations + "-" + profileId
     ];
     try {
@@ -626,6 +675,7 @@ function openProgramEditor() {
             var checkbox = document.createElement("input");
             checkbox.type = "checkbox";
             checkbox.value = exercise.id;
+            checkbox.setAttribute("data-workout-code", code);
             checkbox.checked = !existingProgram.workoutExercises || !existingProgram.workoutExercises[code] || existingProgram.workoutExercises[code].indexOf(exercise.id) !== -1;
             label.appendChild(checkbox);
             label.appendChild(document.createTextNode(" " + exercise.code + " – " + exercise.name));
@@ -657,16 +707,10 @@ function saveProgram() {
     var hasSelectedExercise = false;
     for (var i = 0; i < selectedIds.length; i++) {
         var id = selectedIds[i].value;
-        for (var code in workouts) {
-            if (!workouts.hasOwnProperty(code)) {
-                continue;
-            }
-            for (var j = 0; j < workouts[code].exercises.length; j++) {
-                if (workouts[code].exercises[j].id === id) {
-                    workoutExercises[code].push(id);
-                    hasSelectedExercise = true;
-                }
-            }
+        var workoutCode = selectedIds[i].getAttribute("data-workout-code");
+        if (workoutCode && workoutExercises[workoutCode].indexOf(id) === -1) {
+            workoutExercises[workoutCode].push(id);
+            hasSelectedExercise = true;
         }
     }
     if (!hasSelectedExercise) {
@@ -698,7 +742,7 @@ function getVisibleExercises(workout) {
     if (!program || !program.workoutExercises) {
         return workout.exercises;
     }
-    if (workout.code === "Cardio" && !program.workoutExercises.hasOwnProperty("Cardio")) {
+    if ((workout.code === "Cardio" || workout.code === "50+") && !program.workoutExercises.hasOwnProperty(workout.code)) {
         return workout.exercises;
     }
     var ids = program.workoutExercises[workout.code] || [];
@@ -729,8 +773,8 @@ function getLocalDateKey() {
     return date.getFullYear() + "-" + (month < 10 ? "0" : "") + month + "-" + (day < 10 ? "0" : "") + day;
 }
 
-function getLocalWeekStartKey() {
-    var date = new Date();
+function getLocalWeekStartKey(referenceDate) {
+    var date = referenceDate || new Date();
     var monday = new Date(date.getFullYear(), date.getMonth(), date.getDate());
     monday.setDate(monday.getDate() - ((monday.getDay() + 6) % 7));
     var month = monday.getMonth() + 1;
@@ -738,13 +782,53 @@ function getLocalWeekStartKey() {
     return monday.getFullYear() + "-" + (month < 10 ? "0" : "") + month + "-" + (day < 10 ? "0" : "") + day;
 }
 
-function getCardioWeekState() {
+function getWeeklyChecklistState(storageKey) {
     var weekStart = getLocalWeekStartKey();
-    var saved = readStorage(getUserStorageKey(STORAGE_KEYS.cardioDays), null);
+    var saved = readStorage(getUserStorageKey(storageKey), null);
     if (!saved || saved.weekStart !== weekStart || !saved.days) {
         return { weekStart: weekStart, days: {} };
     }
     return saved;
+}
+
+function getCardioWeekState() {
+    return getWeeklyChecklistState(STORAGE_KEYS.cardioDays);
+}
+
+function getPass50WeekState() {
+    return getWeeklyChecklistState(STORAGE_KEYS.pass50Days);
+}
+
+function countCompletedWeekdays(days) {
+    var count = 0;
+    for (var i = 0; i < CARDIO_WEEKDAYS.length; i++) {
+        if (days[i]) {
+            count++;
+        }
+    }
+    return count;
+}
+
+function renderWeekdayChecklist(containerId, idPrefix, activityName, state, onToggle) {
+    var weekdays = document.getElementById(containerId);
+    weekdays.innerHTML = "";
+    for (var i = 0; i < CARDIO_WEEKDAYS.length; i++) {
+        (function (weekdayIndex) {
+            var label = document.createElement("label");
+            label.className = "cardio-weekday";
+            var checkbox = document.createElement("input");
+            checkbox.id = idPrefix + "-" + weekdayIndex;
+            checkbox.type = "checkbox";
+            checkbox.checked = !!state.days[weekdayIndex];
+            checkbox.setAttribute("aria-label", "Markera " + CARDIO_WEEKDAY_NAMES[weekdayIndex] + " som genomförd " + activityName);
+            checkbox.onchange = function () {
+                onToggle(weekdayIndex, this.checked);
+            };
+            label.appendChild(checkbox);
+            label.appendChild(document.createTextNode(CARDIO_WEEKDAYS[weekdayIndex]));
+            weekdays.appendChild(label);
+        }(i));
+    }
 }
 
 function renderCardioWeekTracker() {
@@ -760,24 +844,35 @@ function renderCardioWeekTracker() {
 
     var state = getCardioWeekState();
     tracker.setAttribute("data-week-start", state.weekStart);
-    var weekdays = document.getElementById("cardio-weekdays");
-    weekdays.innerHTML = "";
-    for (var i = 0; i < CARDIO_WEEKDAYS.length; i++) {
-        (function (weekdayIndex) {
-            var label = document.createElement("label");
-            label.className = "cardio-weekday";
-            var checkbox = document.createElement("input");
-            checkbox.id = "cardio-weekday-" + weekdayIndex;
-            checkbox.type = "checkbox";
-            checkbox.checked = !!state.days[weekdayIndex];
-            checkbox.setAttribute("aria-label", "Markera " + CARDIO_WEEKDAY_NAMES[weekdayIndex] + " som genomförd Cardio");
-            checkbox.onchange = function () {
-                setCardioWeekdayCompleted(weekdayIndex, this.checked);
-            };
-            label.appendChild(checkbox);
-            label.appendChild(document.createTextNode(CARDIO_WEEKDAYS[weekdayIndex]));
-            weekdays.appendChild(label);
-        }(i));
+    renderWeekdayChecklist("cardio-weekdays", "cardio-weekday", "Cardio", state, setCardioWeekdayCompleted);
+}
+
+function renderPass50WeekTracker() {
+    var tracker = document.getElementById("pass-50-week-tracker");
+    if (!tracker) {
+        return;
+    }
+    var historyPanel = document.getElementById("history-panel");
+    tracker.hidden = currentWorkout !== "50+" || (historyPanel && !historyPanel.hidden);
+    if (tracker.hidden) {
+        return;
+    }
+
+    var state = getPass50WeekState();
+    tracker.setAttribute("data-week-start", state.weekStart);
+    document.getElementById("pass-50-week-progress").textContent = countCompletedWeekdays(state.days) + "/" + PASS_50_WEEK_TARGET;
+    renderWeekdayChecklist("pass-50-weekdays", "pass-50-weekday", "Pass 50+", state, setPass50WeekdayCompleted);
+}
+
+function refreshWeeklyTrackers() {
+    var weekStart = getLocalWeekStartKey();
+    var cardioTracker = document.getElementById("cardio-week-tracker");
+    var pass50Tracker = document.getElementById("pass-50-week-tracker");
+    if (cardioTracker && !cardioTracker.hidden && cardioTracker.getAttribute("data-week-start") !== weekStart) {
+        renderCardioWeekTracker();
+    }
+    if (pass50Tracker && !pass50Tracker.hidden && pass50Tracker.getAttribute("data-week-start") !== weekStart) {
+        renderPass50WeekTracker();
     }
 }
 
@@ -803,10 +898,34 @@ function setCardioWeekdayCompleted(weekdayIndex, isComplete) {
     }
 }
 
+function setPass50WeekdayCompleted(weekdayIndex, isComplete) {
+    var state = getPass50WeekState();
+    if (isComplete) {
+        state.days[weekdayIndex] = true;
+    } else {
+        delete state.days[weekdayIndex];
+    }
+    if (!writeStorage(getUserStorageKey(STORAGE_KEYS.pass50Days), state)) {
+        renderPass50WeekTracker();
+        return;
+    }
+    var tracker = document.getElementById("pass-50-week-tracker");
+    if (tracker && tracker.getAttribute("data-week-start") !== state.weekStart) {
+        renderPass50WeekTracker();
+        return;
+    }
+    var checkbox = document.getElementById("pass-50-weekday-" + weekdayIndex);
+    if (checkbox) {
+        checkbox.checked = isComplete;
+    }
+    document.getElementById("pass-50-week-progress").textContent = countCompletedWeekdays(state.days) + "/" + PASS_50_WEEK_TARGET;
+}
+
 function getProfileStartingWorkout() {
     var availableCodes = getAvailableWorkoutCodes();
+    var pass50IsAvailable = workouts["50+"] && getVisibleExercises(workouts["50+"]).length > 0;
     if (!availableCodes.length) {
-        return workouts.Cardio && getVisibleExercises(workouts.Cardio).length ? "Cardio" : "A";
+        return pass50IsAvailable ? "50+" : (workouts.Cardio && getVisibleExercises(workouts.Cardio).length ? "Cardio" : "A");
     }
     var completionKey = getUserStorageKey(STORAGE_KEYS.completions);
     var completions = readStorage(completionKey, {}) || {};
@@ -835,10 +954,11 @@ function getProfileStartingWorkout() {
         return availableCodes[0];
     }
 
-    var savedWorkout = readTextStorage(getUserStorageKey(STORAGE_KEYS.workout), "A");
+    var savedWorkout = readTextStorage(getUserStorageKey(STORAGE_KEYS.workout), pass50IsAvailable ? "50+" : "A");
     var savedCardioIsAvailable = savedWorkout === "Cardio" && workouts.Cardio && getVisibleExercises(workouts.Cardio).length > 0;
+    var savedPass50IsAvailable = savedWorkout === "50+" && pass50IsAvailable;
     if (completedToday) {
-        return savedCardioIsAvailable || availableCodes.indexOf(savedWorkout) !== -1 ? savedWorkout : availableCodes[0];
+        return savedPass50IsAvailable || savedCardioIsAvailable || availableCodes.indexOf(savedWorkout) !== -1 ? savedWorkout : (pass50IsAvailable ? "50+" : availableCodes[0]);
     }
 
     var latestEarlierDate = "";
@@ -853,13 +973,13 @@ function getProfileStartingWorkout() {
     if (latestEarlierIndex !== -1) {
         return availableCodes[(latestEarlierIndex + 1) % availableCodes.length];
     }
-    return savedCardioIsAvailable || availableCodes.indexOf(savedWorkout) !== -1 ? savedWorkout : availableCodes[0];
+    return savedPass50IsAvailable || savedCardioIsAvailable || availableCodes.indexOf(savedWorkout) !== -1 ? savedWorkout : (pass50IsAvailable ? "50+" : availableCodes[0]);
 }
 
 function renderWorkoutCompletionControls() {
     var codes = ["A", "B", "C"];
     var completions = readStorage(getUserStorageKey(STORAGE_KEYS.completions), {}) || {};
-    document.getElementById("workout-completion-toolbar").hidden = currentWorkout === "Cardio";
+    document.getElementById("workout-completion-toolbar").hidden = currentWorkout === "Cardio" || currentWorkout === "50+";
     for (var i = 0; i < codes.length; i++) {
         var code = codes[i];
         var workout = workouts[code];
@@ -910,6 +1030,7 @@ function showWorkout(workoutId) {
     document.getElementById("history-panel").hidden = true;
     renderWorkoutCompletionControls();
     renderCardioWeekTracker();
+    renderPass50WeekTracker();
     document.getElementById("history-toggle-button").setAttribute("aria-pressed", "false");
     document.getElementById("history-toggle-button").textContent = "Historik";
     updateNavigation(workoutId);
@@ -925,15 +1046,19 @@ function showWorkout(workoutId) {
 function updateWorkoutButtons() {
     var codes = WORKOUT_CODES;
     for (var i = 0; i < codes.length; i++) {
-        var button = document.getElementById("button-" + codes[i].toLowerCase());
+        var button = document.getElementById(getWorkoutButtonId(codes[i]));
         button.hidden = !workouts[codes[i]] || !getVisibleExercises(workouts[codes[i]]).length;
     }
+}
+
+function getWorkoutButtonId(workoutCode) {
+    return "button-" + workoutCode.toLowerCase().replace(/\+/g, "-plus");
 }
 
 function updateNavigation(workoutId) {
     var codes = WORKOUT_CODES;
     for (var i = 0; i < codes.length; i++) {
-        var button = document.getElementById("button-" + codes[i].toLowerCase());
+        var button = document.getElementById(getWorkoutButtonId(codes[i]));
         var isActive = codes[i] === workoutId;
         button.className = isActive ? "active" : "";
         button.setAttribute("aria-pressed", isActive ? "true" : "false");
@@ -996,6 +1121,8 @@ function showExercise(index) {
     currentExerciseIndex = index;
     var exercise = visibleExercises[index];
     var properties = exercise.properties;
+    var exerciseSides = getExerciseSides(exercise);
+    currentExerciseSide = exerciseSides.length ? exerciseSides[0] : "";
     var isCardio = properties["Loggtyp"] === "cardio";
     var isTimed = properties["Loggtyp"] === "seconds";
     var detail = document.getElementById("detail-content");
@@ -1005,6 +1132,7 @@ function showExercise(index) {
     if (properties["Bild"]) {
         detail.appendChild(createExerciseImage(exercise, "exercise-detail-image", "Illustration av " + exercise.name));
     }
+    renderExerciseSideControls(exercise, detail);
     if (!isCardio) {
         var repetitions = properties["Repetitioner"] || properties["Tid"] || "";
         appendText(detail, "exercise-meta detail-meta", (properties["Set"] || "") + " set × " + repetitions);
@@ -1041,6 +1169,59 @@ function appendDetailField(parent, label, value) {
     text.textContent = value;
     section.appendChild(text);
     parent.appendChild(section);
+}
+
+function getExerciseSides(exercise) {
+    var sideText = exercise.properties["Sidor"] || "";
+    if (!sideText) {
+        return [];
+    }
+    var rawSides = sideText.split(/[\/,]/);
+    var sides = [];
+    for (var i = 0; i < rawSides.length; i++) {
+        var side = rawSides[i].replace(/^\s+|\s+$/g, "");
+        if (side) {
+            sides.push(side);
+        }
+    }
+    return sides;
+}
+
+function renderExerciseSideControls(exercise, parent) {
+    var sides = getExerciseSides(exercise);
+    if (sides.length < 2) {
+        return;
+    }
+    var controls = document.createElement("section");
+    controls.className = "exercise-side-controls";
+    var label = document.createElement("span");
+    label.className = "exercise-side-label";
+    label.textContent = "Ben:";
+    controls.appendChild(label);
+    var status = document.createElement("span");
+    status.className = "exercise-side-status";
+    status.setAttribute("aria-live", "polite");
+    for (var i = 0; i < sides.length; i++) {
+        (function (side) {
+            var button = document.createElement("button");
+            button.type = "button";
+            button.className = "exercise-side-button";
+            button.textContent = side;
+            button.setAttribute("aria-pressed", side === currentExerciseSide ? "true" : "false");
+            button.onclick = function () {
+                currentExerciseSide = side;
+                var sideButtons = controls.querySelectorAll(".exercise-side-button");
+                for (var buttonIndex = 0; buttonIndex < sideButtons.length; buttonIndex++) {
+                    sideButtons[buttonIndex].setAttribute("aria-pressed", sideButtons[buttonIndex].textContent === side ? "true" : "false");
+                }
+                status.textContent = "Valt ben: " + side.toLowerCase() + ".";
+            };
+            controls.appendChild(button);
+        }(sides[i]));
+    }
+    status.textContent = "Börja med " + currentExerciseSide.toLowerCase() + " ben.";
+    controls.appendChild(status);
+    parent.appendChild(controls);
 }
 
 function createExerciseImage(exercise, className, description) {
@@ -1238,6 +1419,7 @@ function renderExerciseWeight(exercise) {
         return;
     }
     var step = parseFloat(exercise.properties["Viktsteg"]) || 1;
+    var barbellWeight = getBarbellWeight(exercise);
     var controls = document.createElement("div");
     controls.className = "weight-control-row";
 
@@ -1254,7 +1436,7 @@ function renderExerciseWeight(exercise) {
     weightInput.id = "exercise-weight-input";
     weightInput.type = "number";
     weightInput.min = "0";
-    weightInput.step = String(step);
+    weightInput.step = barbellWeight ? "any" : String(step);
     weightInput.value = getExerciseWeight(exercise);
     weightInput.className = "weight-value-input";
     weightInput.setAttribute("aria-label", "Vikt för " + exercise.name + " i kilogram");
@@ -1305,10 +1487,35 @@ function adjustExerciseWeight(exercise, weightInput, adjustment, minusButton) {
     if (isNaN(currentWeight)) {
         currentWeight = 0;
     }
-    var newWeight = Math.max(0, Math.round((currentWeight + adjustment) * 100) / 100);
+    var step = parseFloat(exercise.properties["Viktsteg"]) || 1;
+    var barbellWeight = getBarbellWeight(exercise);
+    var newWeight;
+    if (barbellWeight) {
+        if (adjustment > 0) {
+            if (currentWeight < barbellWeight) {
+                newWeight = barbellWeight;
+            } else {
+                var stepsAboveBar = (currentWeight - barbellWeight) / step;
+                newWeight = barbellWeight + (Math.floor(stepsAboveBar + 0.000001) + 1) * step;
+            }
+        } else if (currentWeight <= barbellWeight) {
+            newWeight = 0;
+        } else {
+            var currentStep = (currentWeight - barbellWeight) / step;
+            newWeight = barbellWeight + Math.max(0, Math.ceil(currentStep - 0.000001) - 1) * step;
+        }
+    } else {
+        newWeight = Math.max(0, currentWeight + adjustment);
+    }
+    newWeight = Math.round(newWeight * 100) / 100;
     weightInput.value = String(newWeight);
     minusButton.disabled = newWeight <= 0;
     saveExerciseWeight(exercise, weightInput.value);
+}
+
+function getBarbellWeight(exercise) {
+    var weight = parseFloat(exercise.properties["Stångvikt"]);
+    return isNaN(weight) ? 0 : weight;
 }
 
 function getHistoryEntryWeight(entry) {
@@ -1489,16 +1696,33 @@ function saveCardioHistory(exercise, distanceValue, durationValue) {
 function formatGlobalTimer(seconds) {
     var minutes = Math.floor(seconds / 60);
     var remainingSeconds = seconds % 60;
-    return minutes + ":" + (remainingSeconds < 10 ? "0" : "") + remainingSeconds;
+    return padTimeValue(minutes) + ":" + padTimeValue(remainingSeconds);
+}
+
+function formatSessionTimer(seconds) {
+    var hours = Math.floor(seconds / 3600);
+    var minutes = Math.floor((seconds % 3600) / 60);
+    return padTimeValue(hours) + ":" + padTimeValue(minutes);
+}
+
+function padTimeValue(value) {
+    return value < 10 ? "0" + value : String(value);
+}
+
+function renderLocalClock() {
+    var now = new Date();
+    document.getElementById("local-clock-display").textContent = padTimeValue(now.getHours()) + ":" + padTimeValue(now.getMinutes());
 }
 
 function renderGlobalTimer() {
     document.getElementById("global-timer-display").textContent = formatGlobalTimer(globalTimerElapsedSeconds);
+    document.getElementById("session-clock-display").textContent = formatSessionTimer(passElapsedSeconds);
     document.getElementById("global-timer-status").textContent = globalTimerStatus;
     var toggleButton = document.getElementById("global-timer-toggle");
-    toggleButton.textContent = globalTimerRunning ? "Pausa" : "Starta";
-    toggleButton.setAttribute("aria-label", globalTimerRunning ? "Pausa timern" : "Starta timern");
-    document.getElementById("global-timer-reset").disabled = globalTimerRunning === false && globalTimerElapsedSeconds === 0;
+    var toggleLabel = globalTimerRunning ? "Pausa" : (passElapsedSeconds > 0 ? "Fortsätt" : "Starta");
+    toggleButton.textContent = toggleLabel;
+    toggleButton.setAttribute("aria-label", toggleLabel + " passklockan och loopklockan");
+    document.getElementById("global-timer-reset").disabled = globalTimerRunning === false && passElapsedSeconds === 0 && globalTimerElapsedSeconds === 0;
 }
 
 function toggleGlobalTimer() {
@@ -1513,8 +1737,10 @@ function startGlobalTimer() {
     if (globalTimerRunning) {
         return;
     }
+    var now = new Date().getTime();
     globalTimerRunning = true;
-    globalTimerStartedAt = new Date().getTime() - globalTimerElapsedSeconds * 1000;
+    globalTimerStartedAt = now - globalTimerElapsedSeconds * 1000;
+    passStartedAt = now - passElapsedSeconds * 1000;
     globalTimerStatus = "Pågår";
     renderGlobalTimer();
     globalTimerInterval = window.setInterval(updateGlobalTimer, 1000);
@@ -1539,8 +1765,10 @@ function updateGlobalTimer() {
     if (!globalTimerRunning) {
         return;
     }
-    var totalElapsedSeconds = Math.floor((new Date().getTime() - globalTimerStartedAt) / 1000);
-    globalTimerElapsedSeconds = totalElapsedSeconds % GLOBAL_TIMER_LIMIT_SECONDS;
+    var now = new Date().getTime();
+    var loopElapsedSeconds = Math.floor((now - globalTimerStartedAt) / 1000);
+    globalTimerElapsedSeconds = loopElapsedSeconds % GLOBAL_TIMER_LIMIT_SECONDS;
+    passElapsedSeconds = Math.floor((now - passStartedAt) / 1000);
     renderGlobalTimer();
 }
 
@@ -1552,6 +1780,8 @@ function resetGlobalTimer() {
     globalTimerRunning = false;
     globalTimerElapsedSeconds = 0;
     globalTimerStartedAt = 0;
+    passElapsedSeconds = 0;
+    passStartedAt = 0;
     globalTimerStatus = "Redo";
     renderGlobalTimer();
 }
@@ -1568,6 +1798,7 @@ function toggleHistoryPanel() {
         document.getElementById("history-toggle-button").setAttribute("aria-pressed", "true");
         document.getElementById("history-toggle-button").textContent = "Tillbaka till passet";
         renderCardioWeekTracker();
+        renderPass50WeekTracker();
         renderHistoryPanel();
     } else {
         showWorkout(currentWorkout);

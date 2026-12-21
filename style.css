@@ -1,4 +1,4 @@
-/* Elforium Gym - Version 1.8 */
+/* Elforium Gym - Version 1.9 */
 
 * { box-sizing: border-box; }
 
@@ -149,16 +149,23 @@ body {
 .log-exercise-button { min-height: 42px; margin: 4px 6px 4px 0; padding: 7px 14px; border: 1px solid #8d9785; border-radius: 7px; background: #343d35; color: #fff; font: inherit; font-weight: bold; cursor: pointer; }
 .log-exercise-button:hover,
 .log-exercise-button:focus { background: #465348; outline: 2px solid #c5d5c1; outline-offset: 2px; }
-.global-timer { position: sticky; z-index: 12; top: 0; display: flex; width: calc(100% - 24px); max-width: 440px; align-items: center; justify-content: space-between; gap: 12px; margin: 0 auto 8px; padding: 8px 12px; border: 1px solid #8d9785; border-radius: 0 0 12px 12px; background: #28302a; box-shadow: 0 4px 18px rgba(0, 0, 0, .45); }
-.global-timer-readout { display: flex; min-width: 0; align-items: baseline; gap: 8px; }
-.global-timer-label { color: #a4b49a; font-size: 14px; font-weight: bold; }
-#global-timer-display { color: #fff; font-size: 28px; font-variant-numeric: tabular-nums; line-height: 1; }
+.global-timer { position: sticky; z-index: 12; top: 0; display: flex; width: calc(100% - 24px); max-width: 760px; align-items: center; justify-content: space-between; gap: 16px; margin: 0 auto 8px; padding: 8px 12px; border: 1px solid #8d9785; border-radius: 0 0 12px 12px; background: #28302a; box-shadow: 0 4px 18px rgba(0, 0, 0, .45); }
+.global-clock-row { display: grid; min-width: 0; flex: 1; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 14px; }
+.clock-readout { display: flex; min-width: 0; flex-direction: column; align-items: center; justify-content: center; line-height: 1.1; }
+.clock-label { color: #a4b49a; font-size: 12px; font-weight: bold; white-space: nowrap; }
+.clock-value { color: #fff; font-size: 24px; font-variant-numeric: tabular-nums; line-height: 1.15; }
 #global-timer-status { color: #c5d5c1; font-size: 12px; white-space: nowrap; }
 .global-timer-controls { display: flex; flex: 0 0 auto; gap: 6px; }
 .global-timer button { min-height: 40px; padding: 6px 11px; border: 1px solid #8d9785; border-radius: 7px; background: #343d35; color: #fff; font: inherit; font-size: 14px; font-weight: bold; cursor: pointer; }
 .global-timer button:hover,
 .global-timer button:focus { background: #465348; outline: 2px solid #c5d5c1; outline-offset: 1px; }
 .global-timer button:disabled { opacity: .5; cursor: default; }
+.week-progress { color: #a4b49a !important; font-size: 20px !important; font-weight: bold; }
+.exercise-side-controls { display: flex; flex-wrap: wrap; align-items: center; gap: 8px; margin: 10px 0; padding: 10px 12px; border: 1px solid #465348; border-radius: 8px; background: #28302a; }
+.exercise-side-label { color: #a4b49a; font-weight: bold; }
+.exercise-side-button { min-height: 40px; padding: 6px 15px; border: 1px solid #8d9785; border-radius: 7px; background: #343d35; color: #f0f0f0; font: inherit; font-size: 15px; font-weight: bold; cursor: pointer; }
+.exercise-side-button[aria-pressed="true"] { background: #a4b49a; color: #202522; }
+.exercise-side-status { flex: 1 0 100%; color: #c5d5c1; font-size: 14px; }
 .weight-control-row { display: flex; align-items: center; gap: 12px; }
 .weight-adjust-button { width: 72px; min-width: 72px; height: 72px; border: 2px solid #8d9785; border-radius: 10px; background: #343d35; color: #fff; font-size: 42px; font-weight: bold; line-height: 1; cursor: pointer; }
 .weight-adjust-button:hover,
@@ -252,12 +259,12 @@ body {
     .weight-unit { font-size: 19px; }
     .detail-navigation button { padding: 8px 11px; font-size: 16px; }
     .history-panel { padding: 12px; }
-    .global-timer { width: calc(100% - 16px); gap: 6px; padding: 7px 8px; }
-    .global-timer-readout { gap: 5px; }
-    .global-timer-label { font-size: 12px; }
-    #global-timer-display { font-size: 24px; }
+    .global-timer { width: calc(100% - 16px); flex-wrap: wrap; gap: 7px; padding: 7px 8px; }
+    .global-clock-row { flex-basis: 100%; gap: 5px; }
+    .clock-label { font-size: 11px; }
+    .clock-value { font-size: 21px; }
     #global-timer-status { font-size: 11px; }
-    .global-timer-controls { gap: 4px; }
+    .global-timer-controls { width: 100%; justify-content: center; gap: 4px; }
     .global-timer button { min-height: 38px; padding: 5px 8px; font-size: 13px; }
     .workout-completion-toolbar { gap: 4px 12px; font-size: 14px; }
     .cardio-week-tracker { margin-top: 6px; padding: 10px; }
